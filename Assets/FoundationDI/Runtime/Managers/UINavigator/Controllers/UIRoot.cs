@@ -38,6 +38,21 @@ namespace DarkNaku.FoundationDI
             set { if (Raycaster != null) Raycaster.enabled = !value; }
         }
 
+        // UINavigator가 CreateRoot에서 연결한다(HandleBackKey가 꺼져 있으면 비워 둔다).
+        internal System.Action BackKeyPressed;
+        internal IBackKeySource KeySource = new BackKeySource();
+
+        internal void PollBackKey()
+        {
+            if (BackKeyPressed == null) return;
+            if (KeySource != null && KeySource.WasPressedThisFrame()) BackKeyPressed();
+        }
+
+        private void Update()
+        {
+            PollBackKey();
+        }
+
         public Transform PageLayer => _pageLayer;
         public Transform BelowOverlayLayer => _belowOverlayLayer;
         public Transform PopupLayer => _popupLayer;

@@ -61,8 +61,10 @@ namespace DarkNaku.FoundationDI
             ResetToTarget();
         }
 
-        private void Update()
+        protected override void Update()
         {
+            base.Update();
+
             // Selectable이 [ExecuteAlways]라 에디터에서도 돈다.
             if (!Application.isPlaying) return;
 
