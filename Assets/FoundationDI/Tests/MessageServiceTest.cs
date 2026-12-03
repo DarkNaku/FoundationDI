@@ -5,6 +5,8 @@ using DarkNaku.FoundationDI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
 using Reflex.Core;
 
 public class MessageServiceTest
@@ -207,6 +209,24 @@ public class MessageServiceTest
         // 남아 있던 구독 토큰의 Dispose와 서비스 중복 Dispose는 조용히 넘어가야 한다.
         Assert.DoesNotThrow(() => subscription.Dispose());
         Assert.DoesNotThrow(() => _service.Dispose());
+    }
+
+    // 돈·판매처럼 초당 여러 번 발행되는 메시지가 매번 GC 할당을 만들면 모바일에서 GC가 잦아진다.
+    [Test]
+    public void 구독자가_있어도_발행은_GC_할당을_만들지_않는다()
+    {
+        var service = new MessageService();
+        int sum = 0;
+        Action<int> first = value => sum += value;
+        Action<int> second = value => sum -= value;
+        service.Subscribe(first);
+        service.Subscribe(second);
+        service.Subscribe(first);
+        service.Publish(1); // JIT·첫 호출 비용을 빼고 잰다
+
+        Assert.That(() => service.Publish(2), Is.Not.AllocatingGCMemory());
+
+        service.Dispose();
     }
 
     [Test]

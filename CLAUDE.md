@@ -57,9 +57,9 @@ DI 코어는 **Reflex 14.3.1**이다. `Assets/Scripts/Installers/RootInstaller.c
 ### 핵심 서비스 (`Assets/FoundationDI/Runtime/`)
 모든 런타임 코드는 단일 asmdef `FoundationDI`(`Runtime/FoundationDI.asmdef`)에 들어간다.
 
-- **MessageService** (`Services/MessageService/`): 외부 라이브러리 없는 인-메모리 pub-sub. 타입을 채널로 삼는 `Dictionary<Type, Delegate>` 하나가 전부다. 공개 API는 `Publish<T>`/`Subscribe<T>`/`Dispose` 셋뿐이며 메시지 타입에 제약이 없다.
+- **MessageService** (`Services/MessageService/`): 외부 라이브러리 없는 인-메모리 pub-sub. 타입을 채널로 삼는 `Dictionary<Type, Channel<T>>` 하나가 전부다. 공개 API는 `Publish<T>`/`Subscribe<T>`/`Dispose` 셋뿐이며 메시지 타입에 제약이 없다.
   - `Subscribe`는 `IDisposable`을 반환한다. R3를 쓰는 프로젝트라면 `AddTo(this)`로 MonoBehaviour 수명에 묶을 수 있다(패키지 자체는 R3에 의존하지 않는다).
-  - 발행은 `GetInvocationList()` 스냅샷으로 진행하므로 핸들러 안에서 구독/해제해도 안전하고, 핸들러별 try/catch로 예외를 격리한다.
+  - 구독자 배열은 copy-on-write(구독/해제 때만 새 배열)라 발행은 그 배열을 그대로 돈다 — 핸들러 안에서 구독/해제해도 안전하고 **발행마다 GC 할당이 없다(0.24)**. 핸들러별 try/catch로 예외를 격리한다. 같은 핸들러 중복 구독의 해제는 마지막 하나만 뺀다(델리게이트 `-`와 같은 규칙).
   - 메인 스레드 전제(잠금 없음). DI 등록은 `builder.RegisterMessageService()`.
   - 상세: `Assets/FoundationDI/Runtime/Services/MessageService/README.md`.
 - **SoundService** (`Services/SoundService/`): 태그 기반 오디오 시스템.
