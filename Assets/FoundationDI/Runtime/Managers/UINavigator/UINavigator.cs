@@ -115,6 +115,8 @@ namespace DarkNaku.FoundationDI
             // 큐가 이미 busy인 상태에서 캔버스가 생겨날 수 있다(첫 표시가 곧 첫 전환이다).
             root.InputBlocked = _inputBlocked;
 
+            if (_settings == null || _settings.HandleBackKey) root.BackKeyPressed = () => Back();
+
             return root;
         }
 

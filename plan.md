@@ -16,9 +16,9 @@ Supermarket(MarketHero 이전) 요청. 설계 `docs/superpowers/specs/2026-12-03
 - [x] 폐기된 내비게이터의 뒤로가기는 false를 돌려준다
 
 뒤로 키 감지 (UINavigatorBackKeyTests)
-- [ ] 뒤로 키가 눌리면 UIRoot가 내비게이터의 뒤로가기를 부른다
-- [ ] HandleBackKey가 꺼져 있으면 키를 눌러도 아무것도 하지 않는다
-- [ ] 키가 눌리지 않으면 아무것도 하지 않는다
+- [x] 뒤로 키가 눌리면 UIRoot가 내비게이터의 뒤로가기를 부른다
+- [x] HandleBackKey가 꺼져 있으면 키를 눌러도 아무것도 하지 않는다
+- [x] 키가 눌리지 않으면 아무것도 하지 않는다
 
 누르고 있기 반복 (UIButtonTest)
 - [ ] 반복이 꺼져 있으면 누르고 있어도 클릭은 떼는 순간 한 번이다
