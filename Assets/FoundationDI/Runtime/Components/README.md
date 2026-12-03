@@ -169,9 +169,23 @@ Material Preset을 만들어 `Material` 필드로 교체한다.
 | --- | --- | --- |
 | `PlayFeedback` | `public void PlayFeedback()` | SFX 재생 + 햅틱 `Impact`. `onClick`에 자동으로 걸린다. `RemoveAllListeners()` 후 재배선할 때 공개된다. |
 | `Construct` | `[Inject] public void Construct(IServiceResolver resolver)` | `ISoundService`/`IHapticService`를 각각 `TryResolve`. 둘 다 선택적. |
+| `RepeatWhileHeld` | `public bool RepeatWhileHeld { get; set; }` | 누르고 있으면 클릭 반복(구매 버튼 등). |
 
 주요 직렬화 필드: `_sfx`(SFX), `_output`(Output), `_volume`(0~1, 기본 1), `_randomPitch`(bool),
 `_useHaptic`(bool, 기본 true), `_hapticImpact`(HapticImpact, 기본 Light).
+
+**누르고 있기 반복** (`UIScaleButton`·`UISwapButton`도 상속으로 쓴다):
+
+| 필드 | 기본 | 의미 |
+| --- | --- | --- |
+| `_repeatWhileHeld` | false | 켜면 누르고 있는 동안 `onClick`을 반복한다(매번 SFX·햅틱). |
+| `_repeatDelay` | 0.45초 | 반복이 시작되기까지 눌러야 하는 시간. |
+| `_repeatIntervalStart` / `_repeatIntervalEnd` | 0.16 / 0.05초 | 반복 간격. `_repeatAccelerationCount`(20)회에 걸쳐 시작값에서 끝값으로 선형으로 줄어든다. |
+
+- 반복이 한 번이라도 났으면 손을 뗄 때 클릭은 나가지 않는다(한 번 더 사지 않게). 지연 전에 떼면 일반 클릭.
+- 포인터가 버튼 밖으로 나가거나, `interactable`이 꺼지거나(돈 부족), 비활성화되면 멈춘다. 다시 켜져도 떼고 다시 누르기 전까지는 재개하지 않는다.
+- 시간은 `Time.unscaledDeltaTime` — 일시정지 중에도 반복된다.
+- 하위 클래스가 `Update`를 쓰려면 `protected override void Update()`에서 `base.Update()`를 부른다.
 
 ### `UISwapButton : UIButton`
 

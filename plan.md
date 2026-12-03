@@ -1,6 +1,6 @@
 # plan.md
 
-## 진행: UINavigator 뒤로 가기 · UIButton 누르고 있기 반복 (0.23.0)
+## 완료: UINavigator 뒤로 가기 · UIButton 누르고 있기 반복 (0.23.0)
 
 Supermarket(MarketHero 이전) 요청. 설계 `docs/superpowers/specs/2026-12-03-ui-back-and-hold-repeat-design.md`, 계획 `docs/superpowers/plans/2026-12-03-ui-back-and-hold-repeat.md`.
 

@@ -120,6 +120,30 @@ public class ConfirmPresenter : UIPopupPresenter<ConfirmView>, IConfigurable<Con
 
 ---
 
+### 6) 뒤로 가기 (Android 뒤로 · Esc)
+
+`UIRoot`가 매 프레임 뒤로 키를 확인해 `IUINavigator.Back()`을 부릅니다. Input System이 있으면 `Keyboard.escapeKey`(Android 뒤로 버튼이 Escape로 들어옵니다), 없으면 `Input.GetKeyDown(KeyCode.Escape)`를 씁니다.
+
+처리 순서: **맨 위 팝업 → (팝업이 없으면) 현재 페이지 → 둘 다 소비하지 않으면 `BackUnhandled`**. 팝업이 있으면 그 아래 페이지에는 묻지 않습니다.
+
+`OnBack()`의 반환값은 "이 입력을 소비했는가"입니다.
+
+| 대상 | 기본 동작 |
+| --- | --- |
+| Popup | 자기 닫기(`Hide()`) 후 `true` |
+| Page / Overlay | 처리하지 않음(`false`) → `BackUnhandled` |
+
+```csharp
+// 닫히면 안 되는 팝업(강제 선택 등): 닫지 않고 삼킨다.
+protected override bool OnBack() => true;
+
+// 종료 확인은 게임이 붙인다.
+_ui.BackUnhandled += () => ShowQuitConfirm();
+```
+
+- 전환이 진행 중이면 입력을 삼킵니다(`true`, 이벤트 없음). 팝업은 요청 다음 프레임에야 스택에 들어가므로, 연 직후 누른 뒤로 가기가 아래 페이지로 떨어져 종료 확인을 띄우는 일을 막습니다.
+- 키 감지를 게임이 직접 하려면 `UINavigatorSettings.HandleBackKey`를 끄고 `Back()`을 직접 부릅니다. 화면에 그린 뒤로 버튼에서 불러도 됩니다.
+
 ## 에디터 워크플로 (디자이너용)
 
 ### 1) 루트 프리팹 만들기 (프로젝트당 1회)
@@ -237,6 +261,8 @@ page.WithOverlay<TouchGuardOverlay>();     // 기본(per-host) 오버레이
 | `Page<T>` | `T Page<T>() where T : UIPresenter` | Page 모드로 표시. 즉시 인스턴스 반환 + Show 자동 enqueue. |
 | `Popup<T>` | `T Popup<T>() where T : UIPresenter` | Popup(스택) 모드로 표시. |
 | `Overlay<T>` | `T Overlay<T>() where T : UIPresenter` | Overlay(상주) 모드로 표시. |
+| `Back` | `bool Back()` | 뒤로 가기 처리. 소비되면 true. [뒤로 가기](#6-뒤로-가기-android-뒤로--esc) 참고. |
+| `BackUnhandled` | `event Action BackUnhandled` | 뒤로 가기를 아무 화면도 소비하지 않았을 때. |
 
 구현체 `UINavigator`는 `IUINavigator`, `IDisposable`을 구현하며 `RegisterUINavigator`로 등록합니다(생성자는 internal).
 
@@ -271,7 +297,7 @@ page.WithOverlay<TouchGuardOverlay>();     // 기본(per-host) 오버레이
 명령: `void Hide()` (숨김 요청 enqueue → View 풀 반환). 개별 파괴 API는 없습니다.
 
 오버라이드 가능한 훅(패키지 내부 선언은 `protected internal virtual`):
-`OnInitialize` · `OnBeforeShow` · `OnAfterShow` · `OnBeforeHide` · `OnAfterHide`.
+`OnInitialize` · `OnBeforeShow` · `OnAfterShow` · `OnBeforeHide` · `OnAfterHide` · `bool OnBack()`(팝업 기본 = 닫기, 그 외 `false`).
 > 패키지를 import해 **다른 어셈블리**에서 파생할 때는 `protected override`로 선언합니다(`protected internal`의 `internal` 부분은 외부 어셈블리에 보이지 않음).
 
 ### `UIView : MonoBehaviour`
@@ -311,7 +337,7 @@ page.WithOverlay<TouchGuardOverlay>();     // 기본(per-host) 오버레이
 - **주입 대상**: Presenter는 생성 시(`UIInstanceFactory`), View는 프리팹 인스턴스 생성 시 계층 전체의 MonoBehaviour가 주입됩니다(`InjectGameObject`). 둘 다 `[Inject]` 필드를 쓸 수 있습니다.
   - View 주입은 **풀 인스턴스당 1회**입니다. 풀에서 재사용될 때는 다시 주입되지 않습니다(UINavigator가 dispose되면 풀도 함께 dispose되므로, 다음 씬에서는 새로 생성·주입됩니다).
   - Presenter/View는 UINavigator를 **등록한 스코프**의 리졸버로 주입됩니다. 씬 `IInstaller`에 등록했다면 그 씬 스코프(및 부모인 루트 스코프) 의존까지 해석되고, 형제 씬 스코프나 자식 스코프의 의존은 해석되지 않습니다.
-- `UINavigatorSettings`(ScriptableObject) — `RootPrefab`(`UIRoot`) **하나만** 제공합니다. 캔버스 렌더 모드, `CanvasScaler`(스케일 모드/기준 해상도), 레이어 구성은 전부 이 프리팹이 결정합니다. `Tools/FoundationDI/UI/Create UI Root Prefab`으로 만듭니다(자세한 절차는 위 [에디터 워크플로](#에디터-워크플로-디자이너용) 참고). 비워두면 `UIRoot.CreateDefault()`가 조립한 코드 기본값(ScreenSpaceOverlay / Scale With Screen Size + Expand / 1920×1080)으로 폴백합니다.
+- `UINavigatorSettings`(ScriptableObject) — `HandleBackKey`(기본 켜짐, 끄면 `UIRoot`가 뒤로 키를 감지하지 않음)와 `RootPrefab`(`UIRoot`)을 제공합니다. 캔버스 렌더 모드, `CanvasScaler`(스케일 모드/기준 해상도), 레이어 구성은 전부 이 프리팹이 결정합니다. `Tools/FoundationDI/UI/Create UI Root Prefab`으로 만듭니다(자세한 절차는 위 [에디터 워크플로](#에디터-워크플로-디자이너용) 참고). 비워두면 `UIRoot.CreateDefault()`가 조립한 코드 기본값(ScreenSpaceOverlay / Scale With Screen Size + Expand / 1920×1080)으로 폴백합니다.
 
 ---
 

@@ -175,6 +175,7 @@ DI 코어는 **Reflex 14.3.1**이다. `Assets/Scripts/Installers/RootInstaller.c
   - **Presenter는 매 표시마다 새로 생성**(인스턴스 캐시 없음, `OnInitialize` 재실행) — **View는 프리팹 키로 풀링**되어 재사용됨.
   - **씬 수명**: 씬 `IInstaller`가 소유한다. 루트 캔버스는 활성 씬에 붙고 씬 언로드 시 캔버스·풀·프리젠터가 함께 파괴된다. 정리 경로는 `Dispose()` 하나뿐이다.
   - **트랜지션**: `IUITransition` 추상화 + 기본 3종 MonoBehaviour 컴포넌트(`FadeTransition`/`ScaleTransition`/`SlideTransition`, 공통 기반 `UITransitionBehaviour`). 트윈 라이브러리 비의존 — `Awaitable` 자체 보간(`AnimationCurve` 인스펙터 커스터마이즈). 폴백 `NoopTransition`(즉시). 해석 우선순위: 빌더 오버라이드 > View의 트랜지션 컴포넌트 > Noop.
+  - **뒤로 가기(0.23)**: `IUINavigator.Back()` — 맨 위 팝업 → (팝업 없으면) 현재 페이지 순으로 `UIPresenter.OnBack()`("소비했는가")을 묻고, 아무도 소비하지 않으면 `BackUnhandled`. 팝업 기본은 닫기, 그 외 `false`. 큐가 busy면 삼킨다(팝업은 요청 다음 프레임에 스택에 들어가므로 그 사이 입력이 페이지로 떨어지지 않게). 키 감지는 씬 수명 `UIRoot.Update` → `IBackKeySource`(`FOUNDATIONDI_INPUTSYSTEM`이면 `Keyboard.escapeKey`, 아니면 레거시 `Input`). `FoundationDI.asmdef`가 `versionDefines`로 이 심볼을 정의하고 `Unity.InputSystem`을 참조한다(없으면 Unity가 무시). `UINavigatorSettings.HandleBackKey`로 끈다.
   - **DI 등록**: `builder.RegisterUINavigator(settings)` 확장 메서드(**씬** `ContainerScope`에서, `IResourceService` 등록 이후에 호출). Presenter/View는 Reflex가 주입.
   - **에디터 도구**(`Assets/FoundationDI/Editor/UINavigator/`): `Tools/FoundationDI/UI/Create UI Root Prefab`(루트 프리팹 생성) · `Create UI Element...`(View/Presenter 스크립트 + 프리팹 생성 마법사).
   - 상세: `Assets/FoundationDI/Runtime/Managers/UINavigator/README.md`.
@@ -196,6 +197,7 @@ DI 코어는 **Reflex 14.3.1**이다. `Assets/Scripts/Installers/RootInstaller.c
   - **`localScale` 쓰기는 `Application.isPlaying`일 때만.** 직렬화 프로퍼티라 `[ExecuteAlways]`인 `Selectable`의 에디터 상태 전이에서 값이 프리팹에 구워진다. 그래서 `Update`/`OnEnable`/`OnDisable`/`DoStateTransition`이 전부 가드되고, 로직은 `RefreshTarget()`/`Tick(deltaTime)`(둘 다 `internal`)로 노출돼 EditMode에서 프레임 펌프 없이 검증된다.
   - 배율은 자식의 원래 `localScale`에 곱해지고, 목표가 도중에 바뀌면 현재 값에서 이어서 보간한다.
   - 상세: `Assets/FoundationDI/Runtime/Components/README.md`.
+- **누르고 있기 반복(0.23)**: `UIButton`의 `_repeatWhileHeld` 옵션이라 `UIScaleButton`/`UISwapButton`도 상속으로 얻는다. 그래서 `UIButton.Update`는 `protected virtual`이고 하위는 `base.Update()`를 부른다. 로직은 `internal TickRepeat(dt)`(이름이 `UIScaleButton.Tick`과 겹치지 않게)로 EditMode에서 검증한다. 반복이 났으면 떼는 순간의 `OnPointerClick`을 버린다.
 
 ### SDK 스크립팅 심볼 자동 관리
 
