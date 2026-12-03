@@ -60,6 +60,14 @@ namespace DarkNaku.FoundationDI
             onClick.AddListener(PlayFeedback);
         }
 
+        // 하위 버튼(UIScaleButton 등)이 override하고 base를 부른다. private으로 두면 하위의
+        // Update가 이것을 가려 Unity가 하나만 호출한다.
+        protected virtual void Update()
+        {
+            // Selectable이 [ExecuteAlways]라 에디터에서도 돈다.
+            if (!Application.isPlaying) return;
+        }
+
         /// <summary>
         /// 클릭 피드백을 재생한다.
         /// <c>onClick.RemoveAllListeners()</c>를 부른 뒤 다시 배선할 수 있도록 공개한다.

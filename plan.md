@@ -1,5 +1,34 @@
 # plan.md
 
+## 진행: UINavigator 뒤로 가기 · UIButton 누르고 있기 반복 (0.23.0)
+
+Supermarket(MarketHero 이전) 요청. 설계 `docs/superpowers/specs/2026-12-03-ui-back-and-hold-repeat-design.md`, 계획 `docs/superpowers/plans/2026-12-03-ui-back-and-hold-repeat.md`.
+
+뒤로 가기 (UINavigatorBackTests)
+- [ ] 팝업이 열려 있으면 뒤로가기가 맨 위 팝업만 닫는다
+- [ ] 닫히지 않는 팝업이 true를 돌려주면 아무것도 닫히지 않고 이벤트도 없다
+- [ ] 맨 위 팝업이 false를 돌려주면 페이지에 묻지 않고 BackUnhandled가 난다
+- [ ] 팝업이 없으면 현재 페이지의 OnBack을 부른다
+- [ ] 페이지 기본값은 처리하지 않아 BackUnhandled가 난다
+- [ ] 아무 화면도 없으면 BackUnhandled가 난다
+- [ ] 전환 중 뒤로가기는 삼키고 이벤트를 내지 않는다
+- [ ] 폐기된 내비게이터의 뒤로가기는 false를 돌려준다
+
+뒤로 키 감지 (UINavigatorBackKeyTests)
+- [ ] 뒤로 키가 눌리면 UIRoot가 내비게이터의 뒤로가기를 부른다
+- [ ] HandleBackKey가 꺼져 있으면 키를 눌러도 아무것도 하지 않는다
+- [ ] 키가 눌리지 않으면 아무것도 하지 않는다
+
+누르고 있기 반복 (UIButtonTest)
+- [ ] 반복이 꺼져 있으면 누르고 있어도 클릭은 떼는 순간 한 번이다
+- [ ] 지연 시간 전에 떼면 일반 클릭 한 번이다
+- [ ] 지연 시간이 지나면 클릭이 반복된다
+- [ ] 반복 간격은 횟수에 따라 시작값에서 끝값으로 줄어든다
+- [ ] 반복이 한 번이라도 났으면 뗄 때 클릭이 더 나가지 않는다
+- [ ] 포인터가 버튼 밖으로 나가면 반복이 멈춘다
+- [ ] 누르는 중 interactable이 꺼지면 반복이 멈추고 다시 켜져도 재개하지 않는다
+- [ ] 비활성화되면 누름 상태가 초기화된다
+
 ## 완료: AdService 초기화 상태를 분석 사용자 속성(`ad_state`)으로 (0.21.0)
 
 BlockAway 요청(docs/TODO.md 13). 광고 SDK가 준비되지 않은 채 플레이한 비율을 국가·버전별로 보려고 한다.
