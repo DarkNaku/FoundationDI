@@ -1,5 +1,6 @@
 using Reflex.Attributes;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace DarkNaku.FoundationDI
@@ -20,6 +21,24 @@ namespace DarkNaku.FoundationDI
         [Header("Haptic")]
         [SerializeField] private bool _useHaptic = true;
         [SerializeField] private HapticImpact _hapticImpact = HapticImpact.Light;
+
+        [Header("Hold To Repeat")]
+        [SerializeField, Tooltip("누르고 있으면 클릭을 반복한다(구매 버튼 등).")]
+        private bool _repeatWhileHeld;
+        [SerializeField, Tooltip("반복이 시작되기까지 눌러야 하는 시간(초).")]
+        private float _repeatDelay = 0.45f;
+        [SerializeField, Tooltip("첫 반복 직후의 간격(초).")]
+        private float _repeatIntervalStart = 0.16f;
+        [SerializeField, Tooltip("가속이 끝난 뒤의 간격(초).")]
+        private float _repeatIntervalEnd = 0.05f;
+        [SerializeField, Tooltip("이 횟수만큼 반복하는 동안 간격이 시작값에서 끝값으로 줄어든다.")]
+        private int _repeatAccelerationCount = 20;
+
+        private bool _holding;
+        private bool _repeatedThisPress;
+        private float _heldTime;
+        private float _nextRepeat;
+        private int _repeats;
 
         private ISoundService _soundService;
         private IHapticService _hapticService;
@@ -66,6 +85,86 @@ namespace DarkNaku.FoundationDI
         {
             // Selectable이 [ExecuteAlways]라 에디터에서도 돈다.
             if (!Application.isPlaying) return;
+
+            // 일시정지(timeScale 0) 중 상점 팝업에서도 반복돼야 한다.
+            TickRepeat(Time.unscaledDeltaTime);
+        }
+
+        public bool RepeatWhileHeld
+        {
+            get => _repeatWhileHeld;
+            set => _repeatWhileHeld = value;
+        }
+
+        public override void OnPointerDown(PointerEventData eventData)
+        {
+            base.OnPointerDown(eventData);
+
+            _repeatedThisPress = false;
+            if (!_repeatWhileHeld || eventData.button != PointerEventData.InputButton.Left || !IsInteractable()) return;
+
+            _holding = true;
+            _heldTime = 0f;
+            _nextRepeat = _repeatDelay;
+            _repeats = 0;
+        }
+
+        public override void OnPointerUp(PointerEventData eventData)
+        {
+            base.OnPointerUp(eventData);
+            _holding = false;
+        }
+
+        public override void OnPointerExit(PointerEventData eventData)
+        {
+            base.OnPointerExit(eventData);
+            _holding = false;
+        }
+
+        public override void OnPointerClick(PointerEventData eventData)
+        {
+            // 누르고 있는 동안 이미 반복했으면 떼는 순간의 클릭은 한 번 더 사는 것이 된다.
+            if (_repeatedThisPress)
+            {
+                _repeatedThisPress = false;
+                return;
+            }
+
+            base.OnPointerClick(eventData);
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+
+            // 풀링된 View가 누른 상태로 다음 표시에 재사용되지 않게 한다.
+            _holding = false;
+            _repeatedThisPress = false;
+        }
+
+        // Update가 부른다. internal인 이유는 EditMode 테스트가 프레임 없이 시간을 흘리기 위해서다
+        // (UIScaleButton.Tick과 같은 방식, 이름이 겹치지 않게 TickRepeat).
+        internal void TickRepeat(float unscaledDeltaTime)
+        {
+            if (!_holding) return;
+
+            // 돈이 부족해져 비활성화되면 멈춘다. 다시 활성화돼도 손을 떼고 다시 누르기 전까지는 재개하지 않는다.
+            if (!IsInteractable())
+            {
+                _holding = false;
+                return;
+            }
+
+            _heldTime += unscaledDeltaTime;
+            if (_heldTime < _nextRepeat) return;
+
+            _repeats++;
+            _repeatedThisPress = true;
+            float t = _repeatAccelerationCount > 0 ? Mathf.Clamp01(_repeats / (float)_repeatAccelerationCount) : 1f;
+            _nextRepeat += Mathf.Lerp(_repeatIntervalStart, _repeatIntervalEnd, t);
+
+            // 클릭과 같은 경로(onClick)로 내보내 사운드·햅틱도 매번 난다.
+            onClick.Invoke();
         }
 
         /// <summary>
@@ -135,6 +234,15 @@ namespace DarkNaku.FoundationDI
             _output = output;
             _useHaptic = useHaptic;
             _hapticImpact = impact;
+        }
+
+        internal void ConfigureRepeatForTest(bool repeat, float delay, float intervalStart, float intervalEnd, int accelerationCount)
+        {
+            _repeatWhileHeld = repeat;
+            _repeatDelay = delay;
+            _repeatIntervalStart = intervalStart;
+            _repeatIntervalEnd = intervalEnd;
+            _repeatAccelerationCount = accelerationCount;
         }
 
         internal void SetServicesForTest(ISoundService sound, IHapticService haptic)
