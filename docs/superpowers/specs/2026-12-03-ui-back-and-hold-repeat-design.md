@@ -28,7 +28,7 @@ Supermarket 프로젝트가 MarketHero 게임을 _Project 뼈대(Reflex + Founda
 
 ### 1. 뒤로 가기
 
-- `UIPresenter`에 `protected internal virtual bool OnBack()` 추가. 기본 구현은 `Hide()` 후 `true`. 닫히면 안 되는 팝업(강제 선택 등)은 `false`를 돌려 무시한다.
+- `UIPresenter`에 `protected internal virtual bool OnBack()` 추가. 반환값은 "이 뒤로 가기를 소비했는가"다. 팝업 기본 구현은 `Hide()` 후 `true`. 닫히면 안 되는 팝업(강제 선택 등)은 닫지 않고 `true`를 돌려 삼킨다. 맨 위 팝업이 `false`를 돌려도 그 아래 페이지에는 묻지 않고 `BackUnhandled`로 간다(모달 아래 페이지가 반응하지 않게).
 - `IUINavigator`에 `bool Back()`과 `event Action BackUnhandled` 추가.
   - 처리 순서: 맨 위 팝업 → 현재 페이지 → 둘 다 없거나 `false`면 `BackUnhandled`.
   - 페이지의 기본 `OnBack`은 자기를 닫으면 화면이 비므로, **페이지는 기본값이 `false`**(처리 안 함 → `BackUnhandled`)다. 팝업만 기본이 닫기.
