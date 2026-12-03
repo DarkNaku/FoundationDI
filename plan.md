@@ -1,5 +1,13 @@
 # plan.md
 
+## 진행: MessageService 발행 시 GC 할당 없애기 (0.24.0)
+
+Supermarket 요청(MarketHero GameEvents를 IMessageService로 옮기는데 돈·판매·손님 결제 이벤트가 초당 여러 번 발행된다).
+`Publish`가 매번 `GetInvocationList()`로 배열을 만든다 → 타입별 구독자 배열을 copy-on-write로 들고(구독/해제 때만 새 배열), 발행은 현재 배열을 그대로 돈다. 발행 중 구독/해제 스냅샷·예외 격리·중복 구독 규칙은 유지.
+
+MessageService (MessageServiceTest)
+- [x] 구독자가 있어도 발행은 GC 할당을 만들지 않는다
+
 ## 완료: UINavigator 뒤로 가기 · UIButton 누르고 있기 반복 (0.23.0)
 
 Supermarket(MarketHero 이전) 요청. 설계 `docs/superpowers/specs/2026-12-03-ui-back-and-hold-repeat-design.md`, 계획 `docs/superpowers/plans/2026-12-03-ui-back-and-hold-repeat.md`.
