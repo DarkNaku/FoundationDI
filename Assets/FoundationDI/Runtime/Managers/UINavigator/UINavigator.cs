@@ -128,6 +128,24 @@ namespace DarkNaku.FoundationDI
 
         public bool IsPopupVisible => _popups.All.Count > 0;
 
+        public event Action BackUnhandled;
+
+        public bool Back()
+        {
+            if (_disposed) return false;
+
+            // 전환 중 입력은 소비한 것으로 본다. 연타가 큐에 쌓여 팝업 여러 개가 연달아 닫히는 것을 막는다.
+            // _inputBlocked는 Enqueue와 같은 프레임에 동기로 켜지므로 같은 프레임의 두 번째 입력도 걸린다.
+            if (_inputBlocked) return true;
+
+            // 팝업이 있으면 맨 위 팝업만 묻는다 — 모달 아래 페이지가 반응하면 안 된다.
+            var target = _popups.Current ?? _pages.Current;
+            if (target != null && target.OnBack()) return true;
+
+            BackUnhandled?.Invoke();
+            return false;
+        }
+
         public T Page<T>() where T : UIPresenter
         {
             if (_disposed) throw new ObjectDisposedException(nameof(UINavigator));

@@ -71,6 +71,13 @@ namespace DarkNaku.FoundationDI
         protected internal virtual void OnBeforeHide() { }
         protected internal virtual void OnAfterHide() { }
 
+        /// <summary>
+        /// 뒤로 가기(Android 뒤로·Esc)를 받았을 때 호출된다. 반환값은 "이 입력을 소비했는가"다.
+        /// 기본은 처리하지 않음(false). 팝업은 기본이 닫기다(<see cref="UIPopupPresenter{TView}"/>).
+        /// 닫히면 안 되는 팝업은 닫지 않고 true를 돌려 입력을 삼킨다.
+        /// </summary>
+        protected internal virtual bool OnBack() => false;
+
         // 커맨드
         public void Hide() => Host?.RequestHide(this);
     }

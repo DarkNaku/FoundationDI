@@ -5,14 +5,15 @@
 Supermarket(MarketHero 이전) 요청. 설계 `docs/superpowers/specs/2026-12-03-ui-back-and-hold-repeat-design.md`, 계획 `docs/superpowers/plans/2026-12-03-ui-back-and-hold-repeat.md`.
 
 뒤로 가기 (UINavigatorBackTests)
-- [ ] 팝업이 열려 있으면 뒤로가기가 맨 위 팝업만 닫는다
-- [ ] 닫히지 않는 팝업이 true를 돌려주면 아무것도 닫히지 않고 이벤트도 없다
-- [ ] 맨 위 팝업이 false를 돌려주면 페이지에 묻지 않고 BackUnhandled가 난다
-- [ ] 팝업이 없으면 현재 페이지의 OnBack을 부른다
-- [ ] 페이지 기본값은 처리하지 않아 BackUnhandled가 난다
-- [ ] 아무 화면도 없으면 BackUnhandled가 난다
-- [ ] 전환 중 뒤로가기는 삼키고 이벤트를 내지 않는다
-- [ ] 폐기된 내비게이터의 뒤로가기는 false를 돌려준다
+- [x] 팝업이 열려 있으면 뒤로가기가 맨 위 팝업만 닫는다
+- [x] 닫히지 않는 팝업이 true를 돌려주면 아무것도 닫히지 않고 이벤트도 없다
+- [x] 맨 위 팝업이 false를 돌려주면 페이지에 묻지 않고 BackUnhandled가 난다
+- [x] 팝업이 없으면 현재 페이지의 OnBack을 부른다
+- [x] 페이지 기본값은 처리하지 않아 BackUnhandled가 난다
+- [x] 아무 화면도 없으면 BackUnhandled가 난다
+- [x] 전환 중 뒤로가기는 삼키고 이벤트를 내지 않는다
+- [x] 팝업이 열리는 중의 뒤로가기는 아래로 떨어지지 않는다
+- [x] 폐기된 내비게이터의 뒤로가기는 false를 돌려준다
 
 뒤로 키 감지 (UINavigatorBackKeyTests)
 - [ ] 뒤로 키가 눌리면 UIRoot가 내비게이터의 뒤로가기를 부른다
