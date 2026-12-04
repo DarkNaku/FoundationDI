@@ -1,5 +1,15 @@
 # plan.md
 
+## 완료: UINavigator 닫히는 팝업 재사용 버그 · View 미리 만들기 (0.25.1)
+
+Supermarket 요청(MarketHero 5a 최종 리뷰): 팝업 닫기 애니메이션 중에 메시지로 같은 팝업을 `reuse`로 열면 닫히는 팝업이 돌아와 아무것도 열리지 않았다. 큰 팝업은 첫 열기에 생성 비용이 몰린다.
+
+UINavigator (UINavigatorPopupStackTests)
+- [x] 닫히는 중인 팝업은 재사용하지 않고 새로 연다
+- [x] 닫히는 중에 해제돼도 예외가 나지 않는다
+- [x] 미리 만들어 둔 팝업은 처음 열 때 인스턴스를 새로 만들지 않는다
+- [x] 미리 만들어 둔 뷰는 보이지 않는다
+
 ## 완료: UINavigator 팝업 재사용 · 열린 팝업 스택 · 스택 변경 알림 (0.25.0)
 
 Supermarket 요청(MarketHero UI를 UINavigator로 옮기는데, 이미 열린 상점·설정 창을 다시 누르면 새로 띄우지 않고 맨 위로 올려야 하고, HUD·토스트가 팝업이 열리고 닫힐 때 따라 반응한다).

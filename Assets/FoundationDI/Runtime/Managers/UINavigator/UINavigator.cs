@@ -229,6 +229,13 @@ namespace DarkNaku.FoundationDI
             return presenter;
         }
 
+        // 풀에 비활성으로 대기시켜 두면 AcquireView의 Pool.Get이 Instantiate 없이 꺼내 쓴다.
+        public void Prewarm<T>(int count = 1) where T : UIPresenter
+        {
+            if (_disposed) throw new ObjectDisposedException(nameof(UINavigator));
+            Pool.Prewarm(UIPrefabKeyResolver.Resolve(typeof(T)), count);
+        }
+
         // View 획득을 큐 안에서 수행 → 이전 Page Hide 완료(View 반환) 후 Pool.Get 보장
         private void AcquireView(UIPresenter presenter)
         {
@@ -386,6 +393,9 @@ namespace DarkNaku.FoundationDI
             presenter.OnBeforeShow();
             presenter.Fire(UIPresenter.LifecycleEvent.BeforeShow);
             await presenter.ViewBase.ShowAsync(ct);
+            // 취소돼도 예외 없이 끝나는 전환(UITransitionBehaviour)이 있다. 해제 뒤에 이어 가면
+            // 이미 정리된 프레젠터에 OnAfterShow를 다시 부르게 되므로 여기서 끊는다.
+            ct.ThrowIfCancellationRequested();
             presenter.OnAfterShow();
             presenter.Fire(UIPresenter.LifecycleEvent.AfterShow);
         }
@@ -394,6 +404,8 @@ namespace DarkNaku.FoundationDI
         {
             presenter.OnBeforeHide(); presenter.Fire(UIPresenter.LifecycleEvent.BeforeHide);
             await presenter.ViewBase.HideAsync(ct);
+            // 위와 같다. 해제 뒤에 이어 가면 비워진 풀을 다시 만들려다 ObjectDisposedException이 난다.
+            ct.ThrowIfCancellationRequested();
             presenter.OnAfterHide(); presenter.Fire(UIPresenter.LifecycleEvent.AfterHide); // teardown 지점
 
             _active.Remove(presenter);
@@ -436,17 +448,24 @@ namespace DarkNaku.FoundationDI
 
         private async Awaitable HandleHideAsync(UIPresenter presenter, CancellationToken ct)
         {
-            // 숨김이 끝나든 무시되든 요청 표시는 여기서 내린다(같은 인스턴스가 다시 쓰이지는 않는다).
-            _hideRequested.Remove(presenter);
-            // 이미 숨겨졌거나 교체된 경우 중복 Hide 무시.
-            if (!_active.Contains(presenter)) return;
-            // 명시적 hide(교체 아님) → 이전 대상 없음. persistent 오버레이도 함께 숨긴다.
-            await HideHostAsync(presenter, null, ct);
-            if (_pages.Current == presenter) _pages.Clear();
-            bool wasPopup = _popups.Remove(presenter);
-            _overlays.Unregister(presenter);
-            RefreshInputBlocking();
-            if (wasPopup) PopupsChanged?.Invoke();
+            // 요청 표시는 숨김이 끝난 뒤에 내린다. 닫기 애니메이션 동안에도 팝업은 스택에 남아 있으므로,
+            // 먼저 내리면 그 사이의 Popup<T>(reuse: true)가 닫히는 팝업을 돌려주고 아무것도 열리지 않는다.
+            try
+            {
+                // 이미 숨겨졌거나 교체된 경우 중복 Hide 무시.
+                if (!_active.Contains(presenter)) return;
+                // 명시적 hide(교체 아님) → 이전 대상 없음. persistent 오버레이도 함께 숨긴다.
+                await HideHostAsync(presenter, null, ct);
+                if (_pages.Current == presenter) _pages.Clear();
+                bool wasPopup = _popups.Remove(presenter);
+                _overlays.Unregister(presenter);
+                RefreshInputBlocking();
+                if (wasPopup) PopupsChanged?.Invoke();
+            }
+            finally
+            {
+                _hideRequested.Remove(presenter);
+            }
         }
 
         // 활성 UI를 전부 teardown하고 풀을 dispose한다. 캔버스 파괴는 호출자(Dispose)가 한다.
