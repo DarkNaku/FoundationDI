@@ -211,6 +211,7 @@ Page와 Overlay는 전면 배경이 없으므로 빈 영역의 입력이 자연�
 
 - `Page/Popup/Overlay<T>()`를 호출할 때마다 `UIInstanceFactory.CreatePresenter`로 **새 Presenter 인스턴스**가 생성되고 `OnInitialize`가 다시 실행됩니다. Presenter 인스턴스 캐시는 **없습니다**.
 - **View는 프리팹 키로 풀링**됩니다(`Pool.Get`/`Pool.Release`). Hide 시 View는 비활성화되어 풀로 돌아가고, 다음 Show 때 같은 키의 View가 재사용됩니다.
+- 첫 표시는 풀이 비어 있어 그 프레임에 View를 만듭니다(에셋 로드·`Instantiate`·DI 주입·`Awake`·`OnInitializeView`). 큰 View라면 아래 `Prewarm<T>()`로 미리 만들어 두세요.
 - 따라서 Presenter가 View 위젯(버튼 `onClick`, R3 `Subscribe` 등)에 건 구독은 **멱등하게** 등록해야 합니다. 재사용된 View에는 이전 핸들러가 남아있으므로, `OnInitialize`에서 remove-before-add 하거나 `OnAfterHide`에서 해제하세요.
 
 ```csharp
@@ -226,6 +227,19 @@ public class MenuPage : UIPagePresenter<MenuPageView>
         View.startGameButton.onClick.AddListener(() => _ui.Page<GamePage>());
     }
 }
+```
+
+### View 미리 만들기
+
+`Prewarm<T>(int count = 1)`은 `T`의 `[UIPrefab]` 키로 View를 전용 풀에 **비활성으로** `count`개까지 만들어 둡니다(0.25.1). 이미 대기 중인 인스턴스가 `count` 이상이면 아무것도 하지 않습니다. 그 뒤 처음 여는 `Popup/Page/Overlay<T>()`는 풀에서 꺼내 활성화만 하므로 `Instantiate`·DI 주입·`Awake`·`OnInitializeView` 비용이 들지 않습니다.
+
+- 호출 즉시 동기로 만듭니다(큐를 거치지 않음). 캔버스가 아직 없으면 이때 만듭니다.
+- 에셋은 `IResourceService.Load`로 **동기** 로드합니다. 로드 끊김까지 없애려면 먼저 `IResourceService.LoadAsync`로 불러 둔 뒤 부르세요.
+- 만든 View는 `Dispose` 때 풀과 함께 정리됩니다.
+
+```csharp
+await _resources.LoadAsync<GameObject>("UI/Shop");   // 에셋은 미리(비동기)
+_ui.Prewarm<ShopPresenter>();                         // 인스턴스도 미리(로딩 화면 등 끊겨도 되는 때)
 ```
 
 ---
@@ -266,6 +280,7 @@ page.WithOverlay<TouchGuardOverlay>();     // 기본(per-host) 오버레이
 | `Popups` | `IReadOnlyList<UIPresenter> Popups { get; }` | 열린 팝업 스택(아래 → 위). |
 | `PopupsChanged` | `event Action PopupsChanged` | `Popups`가 바뀔 때(쌓임·빠짐·순서 바뀜). |
 | `Overlay<T>` | `T Overlay<T>() where T : UIPresenter` | Overlay(상주) 모드로 표시. |
+| `Prewarm<T>` | `void Prewarm<T>(int count = 1) where T : UIPresenter` | View를 풀에 비활성으로 미리 만들어 둔다. [View 미리 만들기](#view-미리-만들기) 참고. |
 | `Back` | `bool Back()` | 뒤로 가기 처리. 소비되면 true. [뒤로 가기](#6-뒤로-가기-android-뒤로--esc) 참고. |
 | `BackUnhandled` | `event Action BackUnhandled` | 뒤로 가기를 아무 화면도 소비하지 않았을 때. |
 
@@ -359,7 +374,7 @@ page.WithOverlay<TouchGuardOverlay>();     // 기본(per-host) 오버레이
 - `Popup<T>()`(= `reuse: false`)는 지금처럼 **늘 새 팝업**을 엽니다. 같은 타입도 쌓입니다.
 - `Popup<T>(reuse: true)`는 같은 타입(정확히 같은 타입, 파생 타입은 다름) 팝업이 **열려 있거나 표시 대기 중이면 그 인스턴스를 돌려주고 맨 위로 올립니다.** 다시 표시하지 않으므로 `OnInitialize`/`OnBeforeShow`/`OnAfterShow`가 다시 불리지 않고, 같은 프레임에 붙인 빌더 체인(`WithParams` 등)도 이미 표시된 인스턴스에는 반영되지 않습니다. 없으면 새로 엽니다. 같은 타입이 여럿이면 맨 위에 가까운 것(대기 중 → 열린 스택 위)을 고릅니다.
 - **맨 위로 올리기**는 큐 작업입니다 — 앞서 요청된 전환이 끝난 뒤 스택 순서·그리는 순서(`SetAsLastSibling`)·입력 활성(맨 위만)을 바꿉니다. 이미 맨 위면 아무것도 바꾸지 않습니다.
-- **닫기(`Hide()`)를 이미 요청한 팝업은 재사용하지 않습니다.** 곧 사라질 인스턴스를 돌려주면 호출자가 닫히는 팝업을 쥐게 되므로, 새 팝업을 엽니다(큐 순서상 닫기가 먼저 끝나고 새 팝업이 열립니다).
+- **닫기(`Hide()`)를 요청했거나 닫기 애니메이션 중인 팝업은 재사용하지 않습니다.** 곧 사라질 인스턴스를 돌려주면 호출자가 닫히는 팝업을 쥐게 되므로, 새 팝업을 엽니다(큐 순서상 닫기가 먼저 끝나고 새 팝업이 열립니다). 닫히는 팝업은 숨김이 끝날 때까지 `Popups`에 남아 있습니다(0.25.1).
 - `Popups`는 열린 팝업 스택(아래 → 위)입니다. 팝업은 **표시가 시작될 때** 들어가고(전환 애니메이션 전) **숨김이 끝날 때** 빠집니다. 표시 대기 중인 팝업은 들어 있지 않습니다.
 - `PopupsChanged`는 `Popups`가 바뀔 때마다(쌓임·빠짐·순서 바뀜) 옵니다. 알림 시점에 `Popups`는 이미 반영돼 있습니다. `Dispose`로 모두 정리될 때는 오지 않습니다.
 
@@ -375,7 +390,7 @@ _ui.PopupsChanged += () => _hud.SetVisible(_ui.Popups.Count == 0);
 
 - `Page/Popup/Overlay<T>()`는 인스턴스를 **즉시 동기 반환**하고 실제 표시는 `OperationQueue`에 enqueue됩니다. 큐 작업은 `Awaitable.NextFrameAsync`로 한 프레임 양보한 뒤 실행되므로, 같은 프레임에 빌더 체인(`.WithParams/.OnAfterShow/.WithTransition`)을 동기로 구성할 수 있습니다.
 - 모든 Show/Hide 전환은 `OperationQueue`로 **순차 직렬화**되어 동시 전환의 race를 방지합니다. 큐 예외는 로그로 처리되며 루프를 중단하지 않습니다.
-- 큐는 `Dispose` 시 `CancelAndClear`로 취소됩니다(씬 전환 자체는 별도로 큐를 건드리지 않습니다).
+- 큐는 `Dispose` 시 `CancelAndClear`로 취소됩니다(씬 전환 자체는 별도로 큐를 건드리지 않습니다). 취소돼도 예외 없이 끝나는 전환(`UITransitionBehaviour`)이 돌던 중이어도, 전환이 끝난 뒤 남은 단계(`OnAfterShow`/`OnAfterHide`, 풀 반환)는 실행되지 않습니다(0.25.1).
 - **큐가 비어 있지 않은 동안 UI 입력이 차단됩니다.** 큐가 작업을 시작하면 루트 캔버스의 `GraphicRaycaster`가 꺼지고, 큐가 완전히 비면 다시 켜집니다(`UIRoot.InputBlocked`). 차단은 `Page/Popup/Overlay<T>()`를 호출한 **바로 그 프레임에 동기로** 걸리므로 연출 도중의 버튼 연타가 큐에 쌓이지 않습니다.
 
 이 차단은 아래 [표시 모드](#표시-모드)의 팝업 모달 차단과 **다른 축**입니다 — 모달 차단은 "무엇이 위에 있느냐"(레이어별 `CanvasGroup.interactable`), 이 차단은 "지금 전환 중이냐"(캔버스 전체 레이캐스트)입니다. 둘은 독립적으로 동작합니다.
