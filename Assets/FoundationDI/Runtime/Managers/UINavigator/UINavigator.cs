@@ -18,6 +18,10 @@ namespace DarkNaku.FoundationDI
         private readonly PopupController _popups = new();
         private readonly OverlayController _overlays = new();
         private readonly HashSet<UIPresenter> _active = new();
+        // Popup<T>()로 요청됐지만 아직 큐에서 표시가 시작되지 않은 팝업(요청 순). 재사용 조회 대상이다.
+        private readonly List<UIPresenter> _pendingPopups = new();
+        // Hide()가 요청됐지만 아직 숨김이 끝나지 않은 프레젠터. 재사용 조회에서 뺀다.
+        private readonly HashSet<UIPresenter> _hideRequested = new();
         // persistent WithOverlay로 현재 화면에 상주 중인 오버레이(타입키 단일 인스턴스). 페이지 전환 이전 대상.
         private readonly Dictionary<Type, UIPresenter> _persistentOverlays = new();
         private UIRoot _root;
@@ -156,12 +160,65 @@ namespace DarkNaku.FoundationDI
             return presenter;
         }
 
-        public T Popup<T>() where T : UIPresenter
+        public IReadOnlyList<UIPresenter> Popups => _popups.All;
+
+        public event Action PopupsChanged;
+
+        public T Popup<T>(bool reuse = false) where T : UIPresenter
         {
             if (_disposed) throw new ObjectDisposedException(nameof(UINavigator));
+
+            if (reuse)
+            {
+                var existing = FindReusablePopup(typeof(T));
+
+                if (existing != null)
+                {
+                    // 앞서 큐에 들어간 전환이 끝난 뒤에 올린다 — 표시 대기 중이던 팝업도 그 표시가 끝난 뒤 맨 위가 된다.
+                    _queue.Enqueue(_ => BringPopupToTop(existing));
+                    return (T)existing;
+                }
+            }
+
             var presenter = (T)_factory.CreatePresenter(typeof(T), this);
+            _pendingPopups.Add(presenter);
             _queue.Enqueue(ct => ShowPopupAsync(presenter, ct));
             return presenter;
+        }
+
+        // 맨 위에 가까운 것부터 찾는다: 표시 대기 중(가장 늦게 요청된 것) → 열린 스택(위 → 아래).
+        private UIPresenter FindReusablePopup(Type type)
+        {
+            for (int i = _pendingPopups.Count - 1; i >= 0; i--)
+            {
+                var p = _pendingPopups[i];
+                if (p.GetType() == type && !_hideRequested.Contains(p)) return p;
+            }
+
+            var open = _popups.All;
+
+            for (int i = open.Count - 1; i >= 0; i--)
+            {
+                var p = open[i];
+                if (p.GetType() == type && !_hideRequested.Contains(p)) return p;
+            }
+
+            return null;
+        }
+
+        private Awaitable BringPopupToTop(UIPresenter presenter)
+        {
+            // 큐를 기다리는 사이 닫혔으면(스택에 없으면) 할 일이 없다. 이미 맨 위면 순서가 그대로라 알리지 않는다.
+            if (_popups.Contains(presenter) && _popups.Current != presenter)
+            {
+                _popups.Remove(presenter);
+                _popups.Add(presenter);
+                presenter.ViewBase.RectTransform.SetAsLastSibling();
+                RefreshInputBlocking();
+                PopupsChanged?.Invoke();
+            }
+
+            return UIAwaitable.Completed();
         }
 
         public T Overlay<T>() where T : UIPresenter
@@ -242,9 +299,11 @@ namespace DarkNaku.FoundationDI
         {
             await Awaitable.NextFrameAsync(ct);
 
+            _pendingPopups.Remove(presenter);
             AcquireView(presenter);
             _popups.Add(presenter);
             AttachTo(presenter, Root.PopupLayer);
+            PopupsChanged?.Invoke();
             await ShowHostWithOverlaysAsync(presenter, ct);
         }
 
@@ -369,18 +428,25 @@ namespace DarkNaku.FoundationDI
             }
         }
 
-        void IUIElementHost.RequestHide(UIPresenter presenter) => _queue.Enqueue(ct => HandleHideAsync(presenter, ct));
+        void IUIElementHost.RequestHide(UIPresenter presenter)
+        {
+            _hideRequested.Add(presenter);
+            _queue.Enqueue(ct => HandleHideAsync(presenter, ct));
+        }
 
         private async Awaitable HandleHideAsync(UIPresenter presenter, CancellationToken ct)
         {
+            // 숨김이 끝나든 무시되든 요청 표시는 여기서 내린다(같은 인스턴스가 다시 쓰이지는 않는다).
+            _hideRequested.Remove(presenter);
             // 이미 숨겨졌거나 교체된 경우 중복 Hide 무시.
             if (!_active.Contains(presenter)) return;
             // 명시적 hide(교체 아님) → 이전 대상 없음. persistent 오버레이도 함께 숨긴다.
             await HideHostAsync(presenter, null, ct);
             if (_pages.Current == presenter) _pages.Clear();
-            _popups.Remove(presenter);
+            bool wasPopup = _popups.Remove(presenter);
             _overlays.Unregister(presenter);
             RefreshInputBlocking();
+            if (wasPopup) PopupsChanged?.Invoke();
         }
 
         // 활성 UI를 전부 teardown하고 풀을 dispose한다. 캔버스 파괴는 호출자(Dispose)가 한다.
@@ -401,6 +467,8 @@ namespace DarkNaku.FoundationDI
             // 삼키므로 겉으로는 "그냥 씹힌 Hide 요청"처럼 보인다. 이 Clear를 지우는 리팩터링은
             // 이 가드를 조용히 무력화하니 주의.
             _active.Clear();
+            _pendingPopups.Clear();
+            _hideRequested.Clear();
             _pages.Clear();
             _popups.Clear();
             _overlays.Clear();
