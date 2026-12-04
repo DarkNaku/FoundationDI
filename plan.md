@@ -1,5 +1,20 @@
 # plan.md
 
+## 완료: UINavigator 팝업 재사용 · 열린 팝업 스택 · 스택 변경 알림 (0.25.0)
+
+Supermarket 요청(MarketHero UI를 UINavigator로 옮기는데, 이미 열린 상점·설정 창을 다시 누르면 새로 띄우지 않고 맨 위로 올려야 하고, HUD·토스트가 팝업이 열리고 닫힐 때 따라 반응한다).
+`Popup<T>(bool reuse = false)` — 기본은 지금처럼 새 팝업, `reuse`면 열려 있거나 표시 대기 중인 같은 타입을 돌려주고 맨 위로. 닫기를 요청한 팝업은 재사용하지 않는다. `Popups`(아래 → 위), `PopupsChanged`.
+
+UINavigator (UINavigatorPopupStackTests)
+- [x] 재사용으로 열면 이미 열린 같은 타입 팝업을 돌려준다
+- [x] 재사용으로 열면 표시 대기중인 같은 타입 팝업을 돌려준다
+- [x] 재사용으로 열면 아래에 있던 팝업이 맨 위로 오고 입력도 옮겨간다
+- [x] 재사용이어도 열린 팝업이 없으면 새로 연다
+- [x] 닫기를 요청한 팝업은 재사용하지 않고 새로 연다
+- [x] 기본 Popup은 지금처럼 같은 타입도 새로 연다
+- [x] Popups는 아래부터 위 순서다
+- [x] 팝업이 쌓이고 빠지고 순서가 바뀔 때마다 PopupsChanged가 온다
+
 ## 완료: MessageService 발행 시 GC 할당 없애기 (0.24.0)
 
 Supermarket 요청(MarketHero GameEvents를 IMessageService로 옮기는데 돈·판매·손님 결제 이벤트가 초당 여러 번 발행된다).
