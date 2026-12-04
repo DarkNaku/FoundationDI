@@ -17,7 +17,26 @@ public class UINavigatorPopupStackTests
     [UIPrefab("UI/StackB")]
     public class BP : UIPopupPresenter<BV> { public bool Shown; protected internal override void OnAfterShow() => Shown = true; }
 
+    public class CV : UIView { public static int Awakes; private void Awake() => Awakes++; }
+    [UIPrefab("UI/StackC")]
+    public class CP : UIPopupPresenter<CV> { public bool Shown; protected internal override void OnAfterShow() => Shown = true; }
+
+    // 숨김이 몇 프레임 걸리는 전환. 취소되면 UITransitionBehaviour처럼 예외 없이 끝난다.
+    private sealed class SlowHide : IUITransition
+    {
+        public Awaitable ShowAsync(RectTransform target, System.Threading.CancellationToken ct) => UIAwaitable.Completed();
+        public async Awaitable HideAsync(RectTransform target, System.Threading.CancellationToken ct)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                if (ct.IsCancellationRequested) return;
+                await Awaitable.NextFrameAsync();
+            }
+        }
+    }
+
     private GameObject _aPrefab;
+    private GameObject _cPrefab;
     private GameObject _bPrefab;
     private UINavigator _manager;
 
@@ -27,10 +46,14 @@ public class UINavigatorPopupStackTests
         _aPrefab.AddComponent<AV>();
         _bPrefab = new GameObject("bPrefab", typeof(RectTransform));
         _bPrefab.AddComponent<BV>();
+        _cPrefab = new GameObject("cPrefab", typeof(RectTransform));
+        _cPrefab.AddComponent<CV>();
+        CV.Awakes = 0;
 
         var resource = Substitute.For<IResourceService>();
         resource.Load<GameObject>("UI/StackA").Returns(_aPrefab);
         resource.Load<GameObject>("UI/StackB").Returns(_bPrefab);
+        resource.Load<GameObject>("UI/StackC").Returns(_cPrefab);
         var resolver = Substitute.For<IServiceResolver>();
         var settings = ScriptableObject.CreateInstance<UINavigatorSettings>();
         _manager = new UINavigator(settings, new UIInstanceFactory(resolver), resource);
@@ -41,6 +64,7 @@ public class UINavigatorPopupStackTests
         _manager.Dispose();
         Object.DestroyImmediate(_aPrefab);
         Object.DestroyImmediate(_bPrefab);
+        Object.DestroyImmediate(_cPrefab);
     }
 
     [UnityTest]
@@ -162,5 +186,62 @@ public class UINavigatorPopupStackTests
         await AwaitableTest.WaitUntil(() => changes == 4);
         Assert.AreEqual(1, _manager.Popups.Count);
         Assert.AreSame(b, _manager.Popups[0]);
+    });
+
+    [UnityTest]
+    public IEnumerator 닫히는_중인_팝업은_재사용하지_않고_새로_연다() => AwaitableTest.Run(async () =>
+    {
+        bool hiding = false;
+        var first = _manager.Popup<AP>().WithTransition(new SlowHide()).OnBeforeHide(_ => hiding = true);
+        await AwaitableTest.WaitUntil(() => first.Shown);
+
+        first.Hide();
+        await AwaitableTest.WaitUntil(() => hiding); // 닫기 애니메이션이 도는 중
+        var second = _manager.Popup<AP>(reuse: true);
+
+        Assert.AreNotSame(first, second, "닫히는 팝업을 돌려주지 않는다");
+        await AwaitableTest.WaitUntil(() => second.Shown);
+        Assert.AreEqual(1, _manager.Popups.Count);
+        Assert.AreSame(second, _manager.Popups[0]);
+    });
+
+    [UnityTest]
+    public IEnumerator 닫히는_중에_해제돼도_예외가_나지_않는다() => AwaitableTest.Run(async () =>
+    {
+        bool hiding = false;
+        var popup = _manager.Popup<AP>().WithTransition(new SlowHide()).OnBeforeHide(_ => hiding = true);
+        await AwaitableTest.WaitUntil(() => popup.Shown);
+
+        popup.Hide();
+        await AwaitableTest.WaitUntil(() => hiding);
+        _manager.Dispose();
+        // 처리되지 않은 예외 로그가 남으면 테스트 프레임워크가 실패로 본다.
+        for (int i = 0; i < 8; i++) await AwaitableTest.NextFrame();
+    });
+
+    [UnityTest]
+    public IEnumerator 미리_만들어_둔_팝업은_처음_열_때_인스턴스를_새로_만들지_않는다() => AwaitableTest.Run(async () =>
+    {
+        _manager.Prewarm<CP>();
+        Assert.AreEqual(1, CV.Awakes, "미리 만들 때 인스턴스 하나가 생긴다");
+
+        var popup = _manager.Popup<CP>();
+        await AwaitableTest.WaitUntil(() => popup.Shown);
+
+        Assert.AreEqual(1, CV.Awakes, "열 때 새로 만들지 않는다");
+    });
+
+    [UnityTest]
+    public IEnumerator 미리_만들어_둔_뷰는_보이지_않는다() => AwaitableTest.Run(async () =>
+    {
+        _manager.Prewarm<CP>(2);
+        await AwaitableTest.NextFrame();
+
+        Assert.AreEqual(2, CV.Awakes);
+        Assert.AreEqual(0, _manager.Popups.Count);
+        foreach (var v in Object.FindObjectsByType<CV>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (v.gameObject != _cPrefab) Assert.IsFalse(v.gameObject.activeSelf, "풀에서 비활성으로 대기한다");
+        }
     });
 }

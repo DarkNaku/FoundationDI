@@ -20,7 +20,7 @@ namespace DarkNaku.FoundationDI
         /// <summary>
         /// Popup(스택) 모드로 표시한다. <paramref name="reuse"/>가 false(기본)면 늘 새 팝업을 연다.
         /// true면 같은 타입 팝업이 열려 있거나 표시 대기 중일 때 그 인스턴스를 돌려주고 맨 위로 올린다
-        /// (다시 표시하지 않는다). 닫기를 이미 요청한 팝업은 재사용하지 않고 새로 연다. 없으면 새로 연다.
+        /// (다시 표시하지 않는다). 닫기를 요청했거나 닫히는 중인 팝업은 재사용하지 않고 새로 연다. 없으면 새로 연다.
         /// </summary>
         T Popup<T>(bool reuse = false) where T : UIPresenter;
 
@@ -30,5 +30,13 @@ namespace DarkNaku.FoundationDI
         /// <summary><see cref="Popups"/>가 바뀔 때(쌓임, 빠짐, 순서 바뀜). 알림 시점에 스택은 이미 반영돼 있다.</summary>
         event Action PopupsChanged;
         T Overlay<T>() where T : UIPresenter;
+
+        /// <summary>
+        /// <typeparamref name="T"/>의 View를 전용 풀에 비활성으로 <paramref name="count"/>개까지 미리 만들어 둔다.
+        /// 처음 열 때 생성(Instantiate)·주입·Awake·OnInitializeView 비용이 들지 않는다.
+        /// 이미 대기 중인 인스턴스가 count 이상이면 아무것도 하지 않는다. 에셋 로드는 동기다
+        /// (끊김 없이 하려면 IResourceService로 먼저 비동기로 불러 둔다).
+        /// </summary>
+        void Prewarm<T>(int count = 1) where T : UIPresenter;
     }
 }
