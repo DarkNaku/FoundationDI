@@ -262,7 +262,9 @@ page.WithOverlay<TouchGuardOverlay>();     // 기본(per-host) 오버레이
 | --- | --- | --- |
 | `IsPopupVisible` | `bool IsPopupVisible { get; }` | 표시 중인 팝업이 하나 이상이면 true. |
 | `Page<T>` | `T Page<T>() where T : UIPresenter` | Page 모드로 표시. 즉시 인스턴스 반환 + Show 자동 enqueue. |
-| `Popup<T>` | `T Popup<T>() where T : UIPresenter` | Popup(스택) 모드로 표시. |
+| `Popup<T>` | `T Popup<T>(bool reuse = false) where T : UIPresenter` | Popup(스택) 모드로 표시. `reuse: true`면 같은 타입 팝업을 재사용한다. [팝업 재사용과 스택](#팝업-재사용과-스택) 참고. |
+| `Popups` | `IReadOnlyList<UIPresenter> Popups { get; }` | 열린 팝업 스택(아래 → 위). |
+| `PopupsChanged` | `event Action PopupsChanged` | `Popups`가 바뀔 때(쌓임·빠짐·순서 바뀜). |
 | `Overlay<T>` | `T Overlay<T>() where T : UIPresenter` | Overlay(상주) 모드로 표시. |
 | `Back` | `bool Back()` | 뒤로 가기 처리. 소비되면 true. [뒤로 가기](#6-뒤로-가기-android-뒤로--esc) 참고. |
 | `BackUnhandled` | `event Action BackUnhandled` | 뒤로 가기를 아무 화면도 소비하지 않았을 때. |
@@ -351,6 +353,23 @@ page.WithOverlay<TouchGuardOverlay>();     // 기본(per-host) 오버레이
 - **Page** — 단일 활성. 새 Page를 표시하면 이전 Page를 Hide하고 교체합니다.
 - **Popup** — LIFO 스택. 여러 개가 쌓이며, **최상단 팝업만 입력 활성**이고 하위 팝업·Page·BelowOverlay는 입력 차단(모달)됩니다. (전환이 진행되는 동안에는 이와 별개로 캔버스 전체 입력이 차단됩니다 — 위 [표시 흐름과 OperationQueue](#표시-흐름과-operationqueue) 참고.) AboveOverlay는 팝업 표시 중에도 입력을 유지합니다. 입력 차단은 `CanvasGroup.interactable`(`UIView.InputEnabled`) 토글이며, 클릭 흡수/통과(`blocksRaycasts`/`raycastTarget`)는 프리팹 책임입니다.
 - **Overlay** — 상주형. `Above`(기본 true)면 Popup 위 레이어(AboveOverlay), false면 Popup 아래 레이어(BelowOverlay)에 배치됩니다. `WithOverlay`로 Page/Popup에 링크하거나 `Overlay<T>()`로 단독 표시할 수 있습니다.
+
+### 팝업 재사용과 스택
+
+- `Popup<T>()`(= `reuse: false`)는 지금처럼 **늘 새 팝업**을 엽니다. 같은 타입도 쌓입니다.
+- `Popup<T>(reuse: true)`는 같은 타입(정확히 같은 타입, 파생 타입은 다름) 팝업이 **열려 있거나 표시 대기 중이면 그 인스턴스를 돌려주고 맨 위로 올립니다.** 다시 표시하지 않으므로 `OnInitialize`/`OnBeforeShow`/`OnAfterShow`가 다시 불리지 않고, 같은 프레임에 붙인 빌더 체인(`WithParams` 등)도 이미 표시된 인스턴스에는 반영되지 않습니다. 없으면 새로 엽니다. 같은 타입이 여럿이면 맨 위에 가까운 것(대기 중 → 열린 스택 위)을 고릅니다.
+- **맨 위로 올리기**는 큐 작업입니다 — 앞서 요청된 전환이 끝난 뒤 스택 순서·그리는 순서(`SetAsLastSibling`)·입력 활성(맨 위만)을 바꿉니다. 이미 맨 위면 아무것도 바꾸지 않습니다.
+- **닫기(`Hide()`)를 이미 요청한 팝업은 재사용하지 않습니다.** 곧 사라질 인스턴스를 돌려주면 호출자가 닫히는 팝업을 쥐게 되므로, 새 팝업을 엽니다(큐 순서상 닫기가 먼저 끝나고 새 팝업이 열립니다).
+- `Popups`는 열린 팝업 스택(아래 → 위)입니다. 팝업은 **표시가 시작될 때** 들어가고(전환 애니메이션 전) **숨김이 끝날 때** 빠집니다. 표시 대기 중인 팝업은 들어 있지 않습니다.
+- `PopupsChanged`는 `Popups`가 바뀔 때마다(쌓임·빠짐·순서 바뀜) 옵니다. 알림 시점에 `Popups`는 이미 반영돼 있습니다. `Dispose`로 모두 정리될 때는 오지 않습니다.
+
+```csharp
+// 상점 버튼: 이미 열려 있으면 맨 위로, 없으면 연다
+_ui.Popup<ShopPresenter>(reuse: true);
+
+// HUD: 팝업이 열리고 닫힐 때 따라 숨는다
+_ui.PopupsChanged += () => _hud.SetVisible(_ui.Popups.Count == 0);
+```
 
 ### 표시 흐름과 OperationQueue
 
