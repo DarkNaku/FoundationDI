@@ -57,7 +57,7 @@ DI 컨테이너 Reflex는 **선택**입니다. 설치하면 `FOUNDATIONDI_REFLEX
 
 | 서비스 | 패키지 | 스크립팅 심볼 |
 | --- | --- | --- |
-| DI 등록(`RegisterXxx`) | Reflex (`com.gustavopsantos.reflex`) | `FOUNDATIONDI_REFLEX` |
+| DI 등록(`RegisterXxx`) | Reflex (`com.gustavopsantos.reflex`) | `FOUNDATIONDI_REFLEX` (아래 참고) |
 | IAPService | `com.unity.purchasing` (5.4.2+) | `FOUNDATIONDI_UNITYIAP` |
 | AnalyticsService | Firebase Analytics SDK | `FOUNDATIONDI_FIREBASE` |
 | AnalyticsService | Adjust SDK (`com.adjust.sdk` 5.x) | `FOUNDATIONDI_ADJUST` |
@@ -72,9 +72,10 @@ DI 컨테이너 Reflex는 **선택**입니다. 설치하면 `FOUNDATIONDI_REFLEX
 
 심볼이 없으면 각각 Dummy/Debug provider로 폴백해 에디터에서 전체 플로우를 그대로 확인할 수 있습니다.
 
-`FOUNDATIONDI_REFLEX`는 UPM으로 설치한 Reflex면 asmdef의 versionDefines가 **곧바로** 켭니다(자동 관리를 꺼도, WebGL 같은 다른 빌드 타깃에서도). 위의 자동 관리는 `Assets/`에 직접 넣은 Reflex를 위한 보조 경로입니다.
+`FOUNDATIONDI_REFLEX`는 위의 자동 관리 대상이 **아닙니다.** UPM으로 설치한 Reflex면 각 asmdef의 versionDefines가 설치·제거와 동시에 켜고 끕니다(어느 빌드 타깃에서도). 전역 심볼로 관리하지 않는 이유는, 이 심볼에는 패키지 코어(씬 컴포넌트의 `[Inject]`)까지 걸려 있어 Reflex를 지울 때 전역 심볼이 남아 있으면 코어와 자동 관리 도구 자신까지 컴파일이 깨져 심볼을 끌 수 없게 되기 때문입니다.
 
-> ⚠️ 이미 심볼이 켜진 프로젝트에서 SDK(Reflex 포함)를 지우면, 자기 코드가 그 SDK를 참조하는 한 컴파일 에러로 도메인 리로드가 멈춰 자동 관리가 심볼을 끄지 못할 수 있습니다. 그때는 자기 코드의 참조를 먼저 정리하거나 Player Settings의 Scripting Define Symbols에서 해당 심볼을 직접 지웁니다.
+- `Assets/`에 직접 넣은 Reflex(UPM 아님)는 Player Settings의 Scripting Define Symbols에 `FOUNDATIONDI_REFLEX`를 **직접** 넣습니다. 그런 프로젝트가 나중에 Reflex를 지울 때는 이 심볼부터 지웁니다.
+- 다른 SDK 심볼이 켜진 채로 SDK를 지우면, 자기 코드가 그 SDK를 참조하는 한 컴파일 에러로 도메인 리로드가 멈춰 자동 관리가 심볼을 끄지 못할 수 있습니다. 그때는 자기 코드의 참조를 먼저 정리하거나 해당 심볼을 직접 지웁니다.
 
 ## iOS 빌드 후처리
 
@@ -200,6 +201,8 @@ public class GameBootstrap : MonoBehaviour
 - **디스패처**: 광고·동의·리뷰·업데이트·인앱결제는 메인 스레드 디스패처를 쓴다. 넘기지 않으면 `SharedMainThreadDispatcher.Instance` 하나를 함께 쓴다(러너 GameObject 하나). 플레이 중에만 만들 수 있다.
 - **서로 엮인 서비스는 인자로 잇는다**: `ConsentService.Create(settings, prerequisites: new[] { initializer })` + `AnalyticsService.Create(settings, initializer, consent)` + `AdService.Create(settings, consent, analytics)`. 분석 초기화기는 `AnalyticsService.CreateProviderInitializer(settings)` **하나를** 양쪽에 넘긴다.
 - **프레젠터가 서비스를 받으려면** `IServiceResolverReceiver`를 구현한다. `UINavigator.Create`에 넘긴 리졸버로 `Construct(resolver)`가 불린다. (`[Inject]` 속성은 Reflex 전용이다.)
+- **Reflex 유무와 무관하게 쓸 컴포넌트를 직접 만든다면**, receiver를 구현하고 `Construct`에 `#if FOUNDATIONDI_REFLEX [Inject] #endif`를 붙인다. 프레젠터와 런타임 생성물은 Reflex 리졸버도 receiver에 `Construct`를 불러 주지만, **씬에 미리 배치된 컴포넌트는 Reflex `ContainerScope`가 직접 주입하므로 `[Inject]`가 있어야 받는다.** `Construct`는 두 번(또는 Awake·Start 뒤에) 올 수 있으니 해석에 성공한 서비스만 대입한다.
+- `Add`는 타입 인자를 생략해 구체 타입으로 넣어도 그 인스턴스가 구현한 패키지 인터페이스로 해석된다(`Add(new SoundService(s))` → `ISoundService`). 게임이 정의한 인터페이스로 꺼내려면 `Add<IMyService>(...)`처럼 계약을 명시한다.
 - **런타임에 생성한 오브젝트**는 `PoolManager`(생성자에 리졸버를 넘긴 경우)와 `UINavigator`가 알아서 리졸버를 넘긴다. 직접 `Instantiate`한 것은 `resolver.InjectGameObject(go)`를 부른다.
 
 | 서비스 | 만드는 법 |
