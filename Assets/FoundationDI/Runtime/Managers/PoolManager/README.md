@@ -30,6 +30,8 @@ public class SceneInstaller : MonoBehaviour, IInstaller   // 씬에 배치
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `new PoolManager(resource, resolver, root)` — `resolver`(예: `ServiceCollectionResolver`)를 넘기면 생성한 인스턴스 계층의 `IServiceResolverReceiver`에 넘긴다. null이면 주입하지 않는다. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 루트 스코프(전역 수명)에 등록하면 풀이 게임 전체 수명을 가집니다.
 
 ### 2) 가져오기 / 반환

@@ -46,6 +46,8 @@ public class RootInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `var initializer = AnalyticsService.CreateProviderInitializer(settings);` → `AnalyticsService.Create(settings, initializer, consent)`. 동의 서비스에도 같은 `initializer`를 선행 작업으로 넘긴다(`ConsentService.Create(settings, new[] { initializer })`). 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 `settings`가 `null`이면 에러 로그만 남기고 서비스를 등록하지 않습니다(등록 자체를 건너뛰므로,
 주입받는 쪽에서 Reflex 해석 에러로 드러납니다).
 

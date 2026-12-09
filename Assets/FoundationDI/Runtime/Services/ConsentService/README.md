@@ -49,6 +49,8 @@ UMP와 한 벌로 합쳐집니다. 광고 SDK와 별개 artifact라 어댑터 �
    builder.RegisterAnalyticsService(_analyticsServiceSettings);
    ```
 
+> **Reflex 없이 쓰기(0.26)** — `ConsentService.Create(settings, prerequisites, prompt)` — 분석 서비스를 쓰면 `AnalyticsService.CreateProviderInitializer`의 결과를 `prerequisites`로 넘긴다(Reflex는 `IConsentPrerequisite` 바인딩을 모아 넘긴다). 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 3. UMP를 쓰려면 **Use UMP**를 켜고 AdMob 앱 ID(Android/iOS)를 넣습니다.
    - 켜면 에디터가 `Assets/FoundationDI.Data/Editor/FoundationDIUmpDependencies.xml`을 만들고, 끄면 지웁니다.
      **External Dependency Manager(EDM4U)**가 이 파일을 읽어 네이티브 의존성을 넣습니다. LevelPlay를 쓰면 이미

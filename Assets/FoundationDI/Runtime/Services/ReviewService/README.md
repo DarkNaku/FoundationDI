@@ -24,6 +24,8 @@ OS 앱 내 리뷰 창(Android **Play In-App Review**, iOS **SKStoreReviewControl
 builder.RegisterReviewService(_reviewSettings);   // 루트 IInstaller
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `ReviewService.Create(settings)`. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 ```csharp
 // 승리 창이 뜰 때 — 리뷰를 띄울 차례면 미리 준비(Android는 ReviewInfo를 받아 둔다)
 if (IsReviewLevel(level)) _review.Prepare();

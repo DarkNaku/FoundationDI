@@ -55,6 +55,8 @@ public sealed class ReminderPlanner : ILocalNotificationPlanner
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `LocalNotificationService.Create(settings, planners, storage, configureOptions)` — Reflex는 `ILocalNotificationPlanner` 바인딩을 모으고, 손 조립은 목록을 직접 넘긴다. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 ```csharp
 _notifications.Start();                                   // 첫 화면이 뜬 뒤 (지금 예약 + 포커스를 잃을 때마다 다시 예약)
 bool asked = _notifications.TryRequestPermissionOnce();   // 첫 승리 뒤 등 — 처음 한 번만 창을 띄운다

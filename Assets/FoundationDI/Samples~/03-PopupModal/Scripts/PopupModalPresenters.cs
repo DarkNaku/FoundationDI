@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using UnityEngine;
 using Reflex.Attributes;
 using UnityEngine;
@@ -49,3 +50,4 @@ namespace DarkNaku.FoundationDI.Samples
     }
 
 }
+#endif

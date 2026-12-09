@@ -31,6 +31,8 @@ public class RootInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `ResourceService.Create(ResourceBackend.Addressables)`. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 `RegisterResourceService`는 백엔드에 맞는 provider(`ResourcesProvider`/`AddressablesProvider`)를 `IResourceProvider`로, `ResourceService`를 `IResourceService`로 등록합니다(둘 다 Singleton·Lazy). PoolManager·UINavigator가 `IResourceService`를 전제로 하므로 그 등록보다 먼저, 보통 루트 `IInstaller`에서 호출합니다. 다른 `IResourceProvider` 구현을 쓰려면 이 메서드 대신 두 타입을 직접 `RegisterType`합니다.
 
 ### 2) 비동기 로드 / 해제

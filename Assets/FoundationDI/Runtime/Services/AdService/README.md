@@ -50,6 +50,8 @@ public class RootInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `AdService.Create(settings, consent, analytics)` — 동의 서비스를 넘기지 않으면 ATT만 묻고(경고), 디스패처를 넘기지 않으면 `SharedMainThreadDispatcher`를 쓴다. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 `RegisterAdService`는 `IAdRemovalStorage`(기본 `PlayerPrefsAdRemovalStorage`),
 `IAdDispatcher`(기본 `UnityAdDispatcher`), `IAdProviderFactory`(`AdProviderFactory`),
 `IAdService`(`AdService`)를 싱글턴으로 등록합니다. `settings`가 `null`이면 에러 로그만 남기고

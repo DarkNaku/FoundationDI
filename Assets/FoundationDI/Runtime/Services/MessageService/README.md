@@ -29,6 +29,8 @@ public class RootInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `new MessageService()`. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 싱글턴으로 등록되며, 컨테이너가 Dispose될 때 `MessageService.Dispose`가 호출되어 남은 구독이 모두 정리됩니다.
 
 ### 2) 메시지 정의

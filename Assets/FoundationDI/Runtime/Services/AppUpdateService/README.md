@@ -22,6 +22,8 @@
 builder.RegisterAppUpdateService(_appUpdateSettings);   // 루트 IInstaller
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `AppUpdateService.Create(settings)`. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 ```csharp
 var result = await _appUpdate.CheckAsync();
 

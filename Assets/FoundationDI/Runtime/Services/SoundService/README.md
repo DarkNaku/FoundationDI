@@ -56,6 +56,8 @@ public class RootInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `new SoundService(settings)`. 씬의 `MusicZone`·`OutputVolumeSlider`에는 `ServiceCollectionResolver.InjectGameObject`로 서비스를 넘긴다(Start 뒤에 넘겨도 그때 시작한다). 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 `RegisterSoundService`는 설정 인스턴스, `ISoundVolumeStorage`(PlayerPrefs 기본 구현),
 `SoundService`(`ISoundService` + 내부 `ISoundEngine`)를 싱글턴으로 등록한다.
 
