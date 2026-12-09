@@ -9,6 +9,7 @@ namespace DarkNaku.FoundationDI
     {
         // 루트 IInstaller의 InstallBindings에서 호출한다.
         //   builder.RegisterAnalyticsService(_analyticsServiceSettings);
+        // 조립은 AnalyticsService.Create가 한다 — DI 없이 만드는 경로와 한 벌이다.
         public static ContainerBuilder RegisterAnalyticsService(this ContainerBuilder builder,
                                                                 AnalyticsServiceSettings settings)
         {
@@ -19,40 +20,19 @@ namespace DarkNaku.FoundationDI
             }
 
             builder.RegisterValue(settings);
-            builder.RegisterType(typeof(AnalyticsProviderFactory), new[] { typeof(IAnalyticsProviderFactory) },
-                                 Lifetime.Singleton, Resolution.Lazy);
 
-            builder.RegisterFactory<AnalyticsProviderInitializer>(container =>
-            {
-                var factory = container.Resolve<IAnalyticsProviderFactory>();
-                var options = settings.ToOptions();
-                var types = settings.ResolveProviders(Application.isEditor);
-                var providers = factory.CreateAll(types, options, settings.ProviderSettings);
+            // 초기화기는 ConsentService의 선행 작업으로도 노출한다 — 같은 인스턴스여야 SDK가 한 번만 초기화된다.
+            builder.RegisterFactory<AnalyticsProviderInitializer>(
+                _ => AnalyticsService.CreateProviderInitializer(settings),
+                new[] { typeof(AnalyticsProviderInitializer), typeof(IConsentPrerequisite) },
+                Lifetime.Singleton, Resolution.Lazy);
 
-                return new AnalyticsProviderInitializer(providers);
-            }, new[] { typeof(AnalyticsProviderInitializer), typeof(IConsentPrerequisite) },
-               Lifetime.Singleton, Resolution.Lazy);
-
-            return builder.RegisterFactory<IAnalyticsService>(container =>
-            {
-                var initializer = container.Resolve<AnalyticsProviderInitializer>();
-
-                var testLab = settings.ExcludeFirebaseTestLab ? new FirebaseTestLabDetector() : null;
-
-                return new AnalyticsService(initializer, settings.ToOptions(), ResolveConsent(container, settings),
-                                            testLab);
-            }, Lifetime.Singleton, Resolution.Lazy);
-        }
-
-        private static IConsentService ResolveConsent(Container container, AnalyticsServiceSettings settings)
-        {
-            if (!settings.WaitForConsent) return null;
-
-            if (container.HasBinding<IConsentService>()) return container.Resolve<IConsentService>();
-
-            Debug.LogWarning("[AnalyticsService] Wait For Consent가 켜져 있지만 IConsentService가 등록되지 않았다. " +
-                             "동의를 기다리지 않고 수집한다.");
-            return null;
+            return builder.RegisterFactory<IAnalyticsService>(container => AnalyticsService.Create(
+                settings,
+                container.Resolve<AnalyticsProviderInitializer>(),
+                settings.WaitForConsent && container.HasBinding<IConsentService>()
+                    ? container.Resolve<IConsentService>()
+                    : null), Lifetime.Singleton, Resolution.Lazy);
         }
     }
 }

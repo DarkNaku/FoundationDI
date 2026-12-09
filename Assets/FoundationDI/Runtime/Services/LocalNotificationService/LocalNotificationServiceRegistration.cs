@@ -15,7 +15,7 @@ namespace DarkNaku.FoundationDI
         //
         // 켜기/끄기·권한 물음·연 알림 기록을 게임 세이브에 두려면 ILocalNotificationStorage를 이 호출보다 먼저
         // 등록한다(없으면 PlayerPrefs). configureOptions는 알림 창구를 처음 만들 때 한 번 불린다 — 채널 이름처럼
-        // 게임이 현지화한 문구를 넣는 자리다.
+        // 게임이 현지화한 문구를 넣는 자리다. 조립은 LocalNotificationService.Create가 한다.
         public static ContainerBuilder RegisterLocalNotificationService(this ContainerBuilder builder,
                                                                         LocalNotificationServiceSettings settings,
                                                                         Func<LocalNotificationOptions, LocalNotificationOptions> configureOptions = null)
@@ -33,22 +33,12 @@ namespace DarkNaku.FoundationDI
                                      Lifetime.Singleton, Resolution.Lazy);
             }
 
-            return builder.RegisterFactory<ILocalNotificationService>(container =>
-            {
-                // planner는 해석 시점에 모은다. 등록 순서와 무관하게 잡힌다.
-                var planners = new List<ILocalNotificationPlanner>(container.All<ILocalNotificationPlanner>());
-                return new LocalNotificationService(() => LocalNotifierRegistry.Create(CreateOptions(settings, configureOptions)),
-                                                    planners,
-                                                    container.Resolve<ILocalNotificationStorage>(),
-                                                    new UnityApplicationFocusSource());
-            }, Lifetime.Singleton, Resolution.Lazy);
-        }
-
-        private static LocalNotificationOptions CreateOptions(LocalNotificationServiceSettings settings,
-                                                              Func<LocalNotificationOptions, LocalNotificationOptions> configure)
-        {
-            var options = settings.ToOptions();
-            return configure != null ? configure(options) : options;
+            // planner는 해석 시점에 모은다. 등록 순서와 무관하게 잡힌다.
+            return builder.RegisterFactory<ILocalNotificationService>(container => LocalNotificationService.Create(
+                settings,
+                new List<ILocalNotificationPlanner>(container.All<ILocalNotificationPlanner>()),
+                container.Resolve<ILocalNotificationStorage>(),
+                configureOptions), Lifetime.Singleton, Resolution.Lazy);
         }
     }
 }

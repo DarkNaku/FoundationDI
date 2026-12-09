@@ -4,12 +4,6 @@ using Reflex.Enums;
 
 namespace DarkNaku.FoundationDI
 {
-    public enum ResourceBackend
-    {
-        Resources,
-        Addressables
-    }
-
     public static class ResourceServiceRegistration
     {
         // 루트 IInstaller의 InstallBindings에서 호출한다.

@@ -12,7 +12,7 @@ namespace DarkNaku.FoundationDI
         void Release(string key);
     }
 
-    public class ResourceService : IResourceService
+    public partial class ResourceService : IResourceService
     {
         private sealed class Entry
         {

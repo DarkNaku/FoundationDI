@@ -12,7 +12,7 @@ namespace DarkNaku.FoundationDI
     // 다음 알림에 반영된다.
     //
     // 알림 때문에 게임이 멈추면 안 되므로 예외는 삼키고 경고만 남긴다.
-    public sealed class LocalNotificationService : ILocalNotificationService
+    public sealed partial class LocalNotificationService : ILocalNotificationService
     {
         private readonly Func<ILocalNotifier> _notifierFactory;
         private readonly IReadOnlyList<ILocalNotificationPlanner> _planners;

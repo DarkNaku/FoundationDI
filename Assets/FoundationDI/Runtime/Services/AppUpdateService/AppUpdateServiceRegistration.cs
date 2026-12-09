@@ -23,8 +23,7 @@ namespace DarkNaku.FoundationDI
             // 디스패처는 Android 창구를 만들 때만 해석한다. 해석하면 러너 GameObject가 생기는데,
             // iOS·에디터에서는 쓸 일이 없다.
             return builder.RegisterFactory<IAppUpdateService>(
-                container => new AppUpdateService(() => AppUpdateStoreFactory.Create(
-                    settings, container.Resolve<IMainThreadDispatcher>)),
+                container => AppUpdateService.Create(settings, container.Resolve<IMainThreadDispatcher>),
                 Lifetime.Singleton, Resolution.Lazy);
         }
     }
