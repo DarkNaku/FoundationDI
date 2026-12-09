@@ -70,6 +70,17 @@ namespace DarkNaku.FoundationDI.Editor
         // 어댑터가 생기는 시점에 여기에 한 줄 추가한다.
         public static readonly IReadOnlyList<SdkDefineEntry> Entries = new[]
         {
+            // DI 프레임워크. FoundationDI.Reflex(등록 확장 메서드·리졸버·부트스트랩)와 씬 컴포넌트의
+            // [Inject]가 이 심볼에 걸린다. 주 경로는 각 asmdef의 versionDefines(com.gustavopsantos.reflex)다 —
+            // 패키지만 있으면 즉시 켜져 업그레이드 직후 교착(심볼 없음 → 컴파일 에러 → 동기화기 미실행)과
+            // 이 동기화기가 다루지 않는 빌드 타깃(WebGL 등) 누락을 피한다. 이 항목은 Assets/에 직접 설치한
+            // Reflex(versionDefines가 못 잡음)를 켜고, link.xml로 Reflex를 통째로 보존한다(생성자를 리플렉션으로 찾는다).
+            new SdkDefineEntry("FOUNDATIONDI_REFLEX",
+                               "Reflex",
+                               "Reflex",
+                               "FoundationDI.Reflex",
+                               new[] { "Reflex" }),
+
             new SdkDefineEntry("FOUNDATIONDI_FIREBASE",
                                "Firebase.Analytics",
                                "Firebase Analytics",
@@ -80,7 +91,8 @@ namespace DarkNaku.FoundationDI.Editor
                                "Unity.Purchasing",
                                "Unity In-App Purchasing",
                                "FoundationDI.UnityIAP",
-                               new[] { "Unity.Purchasing", "Unity.Purchasing.Security", "Unity.Purchasing.SecurityCore" }),
+                               new[] { "Unity.Purchasing", "Unity.Purchasing.Security", "Unity.Purchasing.SecurityCore",
+                                       "FoundationDI.Reflex" }),
 
             // 원스토어 플러그인에는 asmdef가 없다. 게임이 플러그인 폴더에 이 이름의 asmdef를 만들면
             // (Tools/FoundationDI/IAP/Create OneStore Assembly Definition) 심볼이 켜진다. 어댑터는 IIAPService를
@@ -89,7 +101,7 @@ namespace DarkNaku.FoundationDI.Editor
                                "OneStoreCorpPlugins",
                                "ONE store In-App Purchase",
                                "FoundationDI.OneStore",
-                               new[] { "OneStoreCorpPlugins", "FoundationDI.UnityIAP", "Unity.Purchasing" }),
+                               new[] { "OneStoreCorpPlugins", "FoundationDI.UnityIAP", "Unity.Purchasing", "FoundationDI.Reflex" }),
 
             new SdkDefineEntry("FOUNDATIONDI_APPLOVIN",
                                "MaxSdk.Scripts",

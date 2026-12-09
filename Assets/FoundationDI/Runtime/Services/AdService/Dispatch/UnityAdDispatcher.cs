@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Reflex.Attributes;
 using UnityEngine;
 
 namespace DarkNaku.FoundationDI
@@ -43,9 +42,6 @@ namespace DarkNaku.FoundationDI
         private bool _isDisposed;
         private int _pumpIndex;
 
-        // 표시가 없으면 Reflex가 파라미터가 더 많은 (bool) 생성자를 고르고
-        // bool을 해석하지 못해 등록이 실패한다. 반드시 붙인다.
-        [ReflexConstructor]
         public UnityAdDispatcher() : this(true) { }
 
         public UnityAdDispatcher(bool createRunner)

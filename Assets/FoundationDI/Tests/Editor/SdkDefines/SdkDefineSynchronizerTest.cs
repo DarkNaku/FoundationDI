@@ -12,6 +12,7 @@ public class SdkDefineSynchronizerTest
     private const string IosSupport = "FOUNDATIONDI_IOSSUPPORT";
     private const string MobileNotifications = "FOUNDATIONDI_MOBILENOTIFICATIONS";
     private const string OneStore = "FOUNDATIONDI_ONESTORE";
+    private const string Reflex = "FOUNDATIONDI_REFLEX";
 
     private static Dictionary<string, bool> Present(bool firebase = false, bool unityIAP = false,
                                                     bool appLovin = false) =>
@@ -128,7 +129,7 @@ public class SdkDefineSynchronizerTest
             symbols.Add(entry.Symbol);
         }
 
-        CollectionAssert.AreEquivalent(new[] { Firebase, UnityIAP, AppLovin, LevelPlay, Adjust, IosSupport, MobileNotifications, OneStore },
+        CollectionAssert.AreEquivalent(new[] { Reflex, Firebase, UnityIAP, AppLovin, LevelPlay, Adjust, IosSupport, MobileNotifications, OneStore },
                                         symbols);
     }
 

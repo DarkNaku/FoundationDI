@@ -14,16 +14,14 @@ public class SoundServiceRegistrationTest
     public void TearDown() => Object.DestroyImmediate(_settings);
 
     [Test]
-    public void ISoundService와_ISoundEngine은_같은_인스턴스를_돌려준다()
+    public void ISoundService는_싱글턴으로_해석된다()
     {
         var builder = new ContainerBuilder();
         builder.RegisterSoundService(_settings);
 
         using var container = builder.Build();
 
-        // 빌더 API(ISoundService)와 내부 seam(ISoundEngine)이 같은 서비스를 봐야 한다.
-        // 계약마다 별도 인스턴스가 생기면 재생 상태가 둘로 갈린다.
-        Assert.AreSame(container.Resolve<ISoundService>(), container.Resolve<ISoundEngine>());
+        Assert.AreSame(container.Resolve<ISoundService>(), container.Resolve<ISoundService>());
     }
 
     [Test]

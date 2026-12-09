@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using Reflex.Core;
 using Reflex.Enums;
 using Resolution = Reflex.Enums.Resolution;
@@ -28,3 +29,4 @@ namespace DarkNaku.FoundationDI
         }
     }
 }
+#endif

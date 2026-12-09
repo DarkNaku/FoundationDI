@@ -1,4 +1,6 @@
+#if FOUNDATIONDI_REFLEX
 using Reflex.Attributes;
+#endif
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -58,7 +60,9 @@ namespace DarkNaku.FoundationDI
         /// 그 뒤 순번 전체의 주입이 막힌다.
         /// IServiceResolver는 ServiceResolverBootstrap이 루트·씬 양쪽에 항상 등록한다.
         /// </summary>
+#if FOUNDATIONDI_REFLEX
         [Inject]
+#endif
         public void Construct(IServiceResolver resolver)
         {
             if (resolver == null) return;

@@ -17,9 +17,8 @@ namespace DarkNaku.FoundationDI
                 typeof(PlayerPrefsVolumeStorage), new[] { typeof(ISoundVolumeStorage) },
                 Lifetime.Singleton, Resolution.Lazy);
 
-            // 계약 둘이 한 바인딩을 공유한다 - 싱글턴이므로 같은 인스턴스가 나온다.
             return builder.RegisterType(
-                typeof(SoundService), new[] { typeof(ISoundService), typeof(ISoundEngine) },
+                typeof(SoundService), new[] { typeof(ISoundService) },
                 Lifetime.Singleton, Resolution.Lazy);
         }
     }

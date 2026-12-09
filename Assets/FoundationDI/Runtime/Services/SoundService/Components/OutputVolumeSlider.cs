@@ -2,7 +2,9 @@ using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+#if FOUNDATIONDI_REFLEX
 using Reflex.Attributes;
+#endif
 
 namespace DarkNaku.FoundationDI
 {
@@ -18,7 +20,9 @@ namespace DarkNaku.FoundationDI
         private bool _hasStarted;
         private bool _hasApplied;
 
+#if FOUNDATIONDI_REFLEX
         [Inject]
+#endif
         public void Construct(IServiceResolver resolver)
         {
             if (resolver == null) return;

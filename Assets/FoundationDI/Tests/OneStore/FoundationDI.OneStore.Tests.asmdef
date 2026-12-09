@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "FoundationDI",
+        "FoundationDI.Reflex",
         "FoundationDI.UnityIAP",
         "FoundationDI.UnityIAP.Tests",
         "FoundationDI.OneStore",

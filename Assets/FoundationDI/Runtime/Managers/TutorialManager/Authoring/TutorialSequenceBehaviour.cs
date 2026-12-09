@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
+#if FOUNDATIONDI_REFLEX
 using Reflex.Attributes;
+#endif
 
 namespace DarkNaku.FoundationDI
 {
@@ -24,7 +26,9 @@ namespace DarkNaku.FoundationDI
         [SerializeReference] private ITutorialTrigger _startTrigger = new AutoTrigger();
 
         private ITutorialManager _tutorial;
+#if FOUNDATIONDI_REFLEX
         [Inject]
+#endif
         public void Construct(IServiceResolver resolver)
         {
             if (resolver == null) return;

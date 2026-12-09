@@ -12,9 +12,11 @@ namespace DarkNaku.FoundationDI
         {
             if (builder.HasBinding(typeof(IMainThreadDispatcher))) return builder;
 
-            return builder.RegisterType(typeof(UnityAdDispatcher),
-                                        new[] { typeof(IAdDispatcher), typeof(IMainThreadDispatcher) },
-                                        Lifetime.Singleton, Resolution.Lazy);
+            // 팩토리로 기본 생성자를 직접 부른다. RegisterType이면 Reflex가 인자가 더 많은 (bool)
+            // 생성자를 골라 bool을 해석하지 못한다.
+            return builder.RegisterFactory(_ => new UnityAdDispatcher(),
+                                           new[] { typeof(IAdDispatcher), typeof(IMainThreadDispatcher) },
+                                           Lifetime.Singleton, Resolution.Lazy);
         }
     }
 }

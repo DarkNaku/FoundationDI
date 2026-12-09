@@ -1,23 +1,10 @@
-using System;
+#if FOUNDATIONDI_REFLEX
 using Reflex.Core;
 using Reflex.Enums;
 using Resolution = Reflex.Enums.Resolution;
 
 namespace DarkNaku.FoundationDI
 {
-    // 등록이 해석한 것들. 테스트 seam(IAPService.Factory)에 한 덩어리로 넘긴다.
-    internal sealed class IAPServiceDependencies
-    {
-        public IIAPFulfillment Fulfillment;
-        public IReceiptValidator Validator;
-        public IAsyncReceiptValidator AsyncValidator;
-        public IEntitlementStorage Entitlements;
-        public IAPServiceOptions Options;
-
-        // 시간 제한을 처음 걸 때 해석한다. 에디트 모드에서 해석하면 러너의 DontDestroyOnLoad가 던진다.
-        public Func<IMainThreadDispatcher> Dispatcher;
-    }
-
     public static class IAPServiceRegistration
     {
         // 루트 IInstaller의 InstallBindings에서 호출한다. 상품은 Unity IAP Catalog에서 읽는다.
@@ -51,3 +38,4 @@ namespace DarkNaku.FoundationDI
             container.HasBinding<T>() ? container.Resolve<T>() : null;
     }
 }
+#endif

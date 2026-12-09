@@ -2,6 +2,7 @@
     "name": "FoundationDI.Tests.Runtime",
     "references": [
         "FoundationDI",
+        "FoundationDI.Reflex",
         "FoundationDI.TestSupport",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",

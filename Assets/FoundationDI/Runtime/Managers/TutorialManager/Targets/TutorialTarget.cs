@@ -1,5 +1,7 @@
 using UnityEngine;
+#if FOUNDATIONDI_REFLEX
 using Reflex.Attributes;
+#endif
 
 namespace DarkNaku.FoundationDI
 {
@@ -13,7 +15,9 @@ namespace DarkNaku.FoundationDI
         [SerializeField] private string _key;
 
         private ITutorialTargetRegistry _registry;
+#if FOUNDATIONDI_REFLEX
         [Inject]
+#endif
         public void Construct(IServiceResolver resolver)
         {
             if (resolver == null) return;
