@@ -2,7 +2,6 @@ using DarkNaku.FoundationDI;
 using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
-using Reflex.Core;
 using UnityEngine.EventSystems;
 
 public class UIButtonTest
@@ -32,12 +31,10 @@ public class UIButtonTest
     [Test]
     public void 햅틱서비스가_등록되지_않아도_주입이_예외를_내지_않는다()
     {
-        var builder = new ContainerBuilder();
-        builder.RegisterValue(Substitute.For<ISoundService>(), new[] { typeof(ISoundService) });
-        using var container = builder.Build();
+        var resolver = new ServiceCollectionResolver().Add(Substitute.For<ISoundService>());
         var button = _go.AddComponent<UIButton>();
 
-        Assert.DoesNotThrow(() => button.Construct(new ReflexServiceResolver(container)));
+        Assert.DoesNotThrow(() => button.Construct(resolver));
     }
 
     [Test]

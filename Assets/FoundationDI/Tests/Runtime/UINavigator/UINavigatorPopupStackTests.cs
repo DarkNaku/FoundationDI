@@ -3,7 +3,6 @@ using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using Reflex.Core;
 using DarkNaku.FoundationDI;
 
 // 팝업 재사용(Popup<T>(reuse: true)), 열린 팝업 스택(Popups), 스택 변경 알림(PopupsChanged).

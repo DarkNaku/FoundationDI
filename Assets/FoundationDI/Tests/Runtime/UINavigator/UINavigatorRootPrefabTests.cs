@@ -6,7 +6,6 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using Reflex.Core;
 using DarkNaku.FoundationDI;
 
 public class UINavigatorRootPrefabTests

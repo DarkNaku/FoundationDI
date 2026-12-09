@@ -7,7 +7,6 @@ using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using Reflex.Core;
 
 public class InitializeServiceTest
 {

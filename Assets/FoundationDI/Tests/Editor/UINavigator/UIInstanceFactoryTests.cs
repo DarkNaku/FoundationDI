@@ -1,7 +1,6 @@
 using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
-using Reflex.Core;
 using DarkNaku.FoundationDI;
 
 public class UIInstanceFactoryTests

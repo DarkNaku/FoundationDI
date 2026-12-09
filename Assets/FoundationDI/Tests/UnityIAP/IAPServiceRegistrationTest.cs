@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using DarkNaku.FoundationDI;
 using NUnit.Framework;
 using Reflex.Core;
@@ -114,3 +115,4 @@ public class IAPServiceRegistrationTest
         Assert.AreSame(options, _dependencies.Options);
     }
 }
+#endif

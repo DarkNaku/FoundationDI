@@ -7,7 +7,6 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
-using Reflex.Core;
 
 public class MessageServiceTest
 {
@@ -233,22 +232,5 @@ public class MessageServiceTest
     public void null_핸들러_구독은_거부된다()
     {
         Assert.Throws<ArgumentNullException>(() => _service.Subscribe<ScoreChanged>(null));
-    }
-
-    [Test]
-    public void RegisterMessageService로_등록하면_IMessageService를_싱글턴으로_해석할_수_있다()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterMessageService();
-
-        var container = builder.Build();
-
-        var service = container.Resolve<IMessageService>();
-
-        Assert.IsNotNull(service);
-        Assert.IsInstanceOf<MessageService>(service);
-        Assert.AreSame(service, container.Resolve<IMessageService>());
-
-        Assert.DoesNotThrow(() => container.Dispose());
     }
 }

@@ -2,12 +2,10 @@
     "name": "FoundationDI.Tests.Editor",
     "references": [
         "FoundationDI",
-        "FoundationDI.Reflex",
         "FoundationDI.TestSupport",
         "FoundationDI.Editor",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner",
-        "Reflex"
+        "UnityEditor.TestRunner"
     ],
     "includePlatforms": [
         "Editor"

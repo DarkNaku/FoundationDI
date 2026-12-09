@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using DarkNaku.FoundationDI;
 using NUnit.Framework;
 using Reflex.Core;
@@ -94,3 +95,4 @@ public class OneStoreIAPServiceRegistrationTest
         Assert.AreEqual("remove_ads", definitions[1].storeSpecificId);
     }
 }
+#endif
