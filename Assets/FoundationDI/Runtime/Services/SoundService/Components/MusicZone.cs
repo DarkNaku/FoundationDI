@@ -10,7 +10,7 @@ namespace DarkNaku.FoundationDI
     /// 씬에 배치하는 컴포넌트이므로 <see cref="IServiceResolver"/>로 <see cref="ISoundService"/>를
     /// 선택 주입받는다 - 미등록 시 던지면 같은 씬의 다른 컴포넌트 주입까지 막힌다.
     /// </summary>
-    public class MusicZone : MonoBehaviour
+    public class MusicZone : MonoBehaviour, IServiceResolverReceiver
     {
         public enum Shape
         {
@@ -33,12 +33,20 @@ namespace DarkNaku.FoundationDI
         }
 
         private ISoundService _soundService;
+
+        // Start가 지났는지, 재생 시작 로직을 이미 돌렸는지. DI 없는 프로젝트는 Start 뒤에 Construct를
+        // 부르고, Reflex 주입 뒤 손 주입이 다시 올 수도 있어 둘을 따로 센다.
+        private bool _hasStarted;
+        private bool _hasBegun;
+
         [Inject]
         public void Construct(IServiceResolver resolver)
         {
             if (resolver == null) return;
 
             resolver.TryResolve(out _soundService);
+
+            if (_hasStarted) TryBegin();
         }
 
 
@@ -99,14 +107,30 @@ namespace DarkNaku.FoundationDI
             RefreshZoneSize();
         }
 
-        private void Start()
+        private void Start() => HandleStart();
+
+        internal void HandleStart()
         {
+            _hasStarted = true;
+
             if (_soundService == null)
             {
-                Debug.LogError("[MusicZone] ISoundService가 주입되지 않았습니다.");
+                // 서비스가 올 때까지 Update(볼륨 계산)를 멈춘다. Construct가 오면 TryBegin이 다시 켠다.
+                Debug.LogWarning("[MusicZone] ISoundService가 아직 주입되지 않았다. Construct를 기다린다.");
                 enabled = false;
                 return;
             }
+
+            TryBegin();
+        }
+
+        private void TryBegin()
+        {
+            if (_hasBegun) return;
+            if (_soundService == null) return;
+
+            _hasBegun = true;
+            enabled = true;
 
             switch (playerMode)
             {
@@ -122,6 +146,9 @@ namespace DarkNaku.FoundationDI
                     StartDynamicMusic();
                     break;
             }
+
+            // 트랙이 없으면 Start*가 에러를 남기고 컴포넌트를 끈다. 재생 대상이 없으니 음소거도 건너뛴다.
+            if (!enabled) return;
 
             _playerJustEnterMusicZone = true;
 

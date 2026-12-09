@@ -8,7 +8,7 @@ namespace DarkNaku.FoundationDI
     /// UI 프리팹의 버튼 등에 붙여두면 UINavigator가 그 View를 띄울 때마다 자동으로 등록된다.
     /// UINavigator는 이 컴포넌트의 존재를 모르고, 튜토리얼도 UINavigator에 의존하지 않는다.
     /// </summary>
-    public sealed class TutorialTarget : MonoBehaviour
+    public sealed class TutorialTarget : MonoBehaviour, IServiceResolverReceiver
     {
         [SerializeField] private string _key;
 
@@ -19,17 +19,19 @@ namespace DarkNaku.FoundationDI
             if (resolver == null) return;
 
             resolver.TryResolve(out _registry);
+
+            // 활성화가 이미 지났으면(DI 없는 프로젝트의 늦은 주입) 바로 등록한다. 활성화 전이면
+            // OnEnable이 등록한다 — Reflex 씬 주입은 Awake보다 먼저 오므로 그 순서를 바꾸지 않는다.
+            if (_hasEnabled) TryRegister();
         }
 
 
         private bool _registered;
+        private bool _hasEnabled;
 
         public string Key => _key;
 
-        private void OnEnable()
-        {
-            TryRegister();
-        }
+        private void OnEnable() => HandleEnable();
 
         private void OnDisable()
         {
@@ -46,6 +48,12 @@ namespace DarkNaku.FoundationDI
         {
             if (_registered) return;
 
+            TryRegister();
+        }
+
+        internal void HandleEnable()
+        {
+            _hasEnabled = true;
             TryRegister();
         }
 

@@ -10,7 +10,7 @@ namespace DarkNaku.FoundationDI
     /// 서비스는 선택적으로 주입된다 — 등록되지 않은 서비스는 그 기능만 조용히 꺼진다.
     /// </summary>
     [AddComponentMenu("FoundationDI/UI Button")]
-    public class UIButton : Button
+    public class UIButton : Button, IServiceResolverReceiver
     {
         [Header("Sound")]
         [SerializeField] private SFX _sfx;
