@@ -122,4 +122,45 @@ public class ServiceResolverTest
 
         Assert.AreSame(thing, resolver.Resolve<IThing>());
     }
+
+    // 프레젠터·런타임 생성물이 [Inject] 없이 receiver만 구현해도 Reflex 경로에서 리졸버를 받는다.
+    [Test]
+    public void Inject는_receiver에도_리졸버를_넘긴다()
+    {
+        using var container = new ContainerBuilder().Build();
+        var resolver = new ReflexServiceResolver(container);
+        var receiver = Substitute.For<IServiceResolverReceiver>();
+
+        resolver.Inject(receiver);
+
+        receiver.Received(1).Construct(resolver);
+    }
+
+    public sealed class ReceiverBehaviour : MonoBehaviour, IServiceResolverReceiver
+    {
+        public int Calls;
+        public void Construct(IServiceResolver resolver) => Calls++;
+    }
+
+    [Test]
+    public void InjectGameObject는_receiver_컴포넌트에도_리졸버를_넘긴다()
+    {
+        using var container = new ContainerBuilder().Build();
+        var go = new GameObject("receiver");
+        var child = new GameObject("child");
+        child.transform.SetParent(go.transform);
+        child.SetActive(false);
+        var receiver = child.AddComponent<ReceiverBehaviour>();
+
+        try
+        {
+            new ReflexServiceResolver(container).InjectGameObject(go);
+
+            Assert.AreEqual(1, receiver.Calls);
+        }
+        finally
+        {
+            Object.DestroyImmediate(go);
+        }
+    }
 }

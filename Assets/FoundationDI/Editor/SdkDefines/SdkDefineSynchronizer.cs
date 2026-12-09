@@ -169,6 +169,9 @@ namespace DarkNaku.FoundationDI.Editor
 
             foreach (var entry in SdkDefineTable.Entries)
             {
+                // 관리하지 않는 항목은 present에 넣지 않는다 — Resolve가 present에 없는 심볼은 손대지 않는다.
+                if (!entry.ManagesSymbol) continue;
+
                 present[entry.Symbol] = available.Contains(entry.AssemblyName);
             }
 
@@ -181,6 +184,8 @@ namespace DarkNaku.FoundationDI.Editor
 
             foreach (var entry in SdkDefineTable.Entries)
             {
+                if (!entry.ManagesSymbol) continue;
+
                 var found = present.TryGetValue(entry.Symbol, out var value) && value;
                 parts.Add($"{entry.DisplayName}={(found ? "있음" : "없음")}");
             }

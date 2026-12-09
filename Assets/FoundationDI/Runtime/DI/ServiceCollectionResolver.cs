@@ -15,14 +15,35 @@ namespace DarkNaku.FoundationDI
     /// </example>
     public sealed class ServiceCollectionResolver : IServiceResolver
     {
+        private const string PACKAGE_NAMESPACE = "DarkNaku.FoundationDI";
+
         private readonly Dictionary<Type, object> _services = new();
 
-        /// <summary>계약 <typeparamref name="T"/>로 인스턴스를 담는다. 같은 계약을 다시 넣으면 교체한다.</summary>
+        // 구체 타입으로 넣은 인스턴스가 구현한 패키지 계약. 명시한 계약(_services)보다 뒤에 본다.
+        private readonly Dictionary<Type, object> _implied = new();
+
+        /// <summary>
+        /// 계약 <typeparamref name="T"/>로 인스턴스를 담는다. 같은 계약을 다시 넣으면 교체한다.
+        /// </summary>
+        /// <remarks>
+        /// 타입 인자를 생략해 구체 타입으로 넣어도(<c>Add(new SoundService(s))</c>) 인스턴스가 구현한
+        /// 패키지 계약(<c>DarkNaku.FoundationDI</c> 네임스페이스의 인터페이스)으로도 해석된다 — 생략하면
+        /// <c>TryResolve&lt;ISoundService&gt;</c>가 조용히 실패해 씬 컴포넌트의 소리·햅틱이 꺼지던 함정을 막는다.
+        /// 계약으로 명시해 넣은 값이 이렇게 따라온 값보다 항상 우선한다.
+        /// </remarks>
         public ServiceCollectionResolver Add<T>(T instance)
         {
             if (instance == null) throw new ArgumentNullException(nameof(instance));
 
             _services[typeof(T)] = instance;
+
+            foreach (var contract in instance.GetType().GetInterfaces())
+            {
+                if (contract.Namespace != PACKAGE_NAMESPACE) continue;
+
+                _implied[contract] = instance;
+            }
+
             return this;
         }
 
@@ -36,7 +57,7 @@ namespace DarkNaku.FoundationDI
 
         public bool TryResolve<T>(out T resolved)
         {
-            if (_services.TryGetValue(typeof(T), out var instance))
+            if (_services.TryGetValue(typeof(T), out var instance) || _implied.TryGetValue(typeof(T), out instance))
             {
                 resolved = (T)instance;
                 return true;

@@ -22,7 +22,11 @@ namespace DarkNaku.FoundationDI
         {
             if (resolver == null) return;
 
-            resolver.TryResolve(out _registry);
+            // 이미 등록했으면 레지스트리를 바꾸지 않는다 — 바꾸면 OnDisable의 해제가 엉뚱한 레지스트리로 간다.
+            if (_registered) return;
+
+            // 해석에 성공했을 때만 바꾼다 — 서비스가 덜 담긴 리졸버로 다시 와도(Reflex 주입 뒤 손 주입) 받은 것을 잃지 않는다.
+            if (resolver.TryResolve(out ITutorialTargetRegistry registry)) _registry = registry;
 
             // 활성화가 이미 지났으면(DI 없는 프로젝트의 늦은 주입) 바로 등록한다. 활성화 전이면
             // OnEnable이 등록한다 — Reflex 씬 주입은 Awake보다 먼저 오므로 그 순서를 바꾸지 않는다.

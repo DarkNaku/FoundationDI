@@ -208,16 +208,23 @@ public class SdkDefineSynchronizerTest
     {
         var present = SdkDefineSynchronizer.DetectPresent(new string[0]);
 
-        foreach (var entry in SdkDefineTable.Entries) Assert.IsFalse(present[entry.Symbol], entry.Symbol);
+        foreach (var entry in SdkDefineTable.Entries)
+        {
+            if (!entry.ManagesSymbol) continue;
+
+            Assert.IsFalse(present[entry.Symbol], entry.Symbol);
+        }
     }
 
     [Test]
-    public void 감지_결과는_표의_모든_심볼을_키로_갖는다()
+    public void 감지_결과는_관리하는_모든_심볼을_키로_갖는다()
     {
         var present = SdkDefineSynchronizer.DetectPresent(new[] { "Unity.Purchasing" });
 
-        Assert.AreEqual(SdkDefineTable.Entries.Count, present.Count);
-        foreach (var entry in SdkDefineTable.Entries) Assert.IsTrue(present.ContainsKey(entry.Symbol), entry.Symbol);
+        foreach (var entry in SdkDefineTable.Entries)
+        {
+            Assert.AreEqual(entry.ManagesSymbol, present.ContainsKey(entry.Symbol), entry.Symbol);
+        }
     }
 
     [Test]
@@ -229,5 +236,23 @@ public class SdkDefineSynchronizerTest
         var result = SdkDefineSynchronizer.Resolve($"{Firebase};{UnityIAP}", present);
 
         Assert.AreEqual(UnityIAP, result);
+    }
+
+    // Reflex는 패키지 코어(씬 컴포넌트의 [Inject])까지 심볼에 걸린다. 전역 심볼을 자동으로 켜 두면
+    // Reflex를 지울 때 코어와 이 동기화기까지 컴파일이 깨져 심볼을 영영 못 지운다. 그래서 versionDefines에만 맡긴다.
+    [Test]
+    public void Reflex는_어셈블리가_있어도_전역_심볼로_관리하지_않는다()
+    {
+        var present = SdkDefineSynchronizer.DetectPresent(new[] { "Reflex" });
+
+        Assert.IsFalse(present.ContainsKey(Reflex));
+    }
+
+    [Test]
+    public void 관리하지_않는_심볼은_사용자가_넣은_그대로_둔다()
+    {
+        var present = SdkDefineSynchronizer.DetectPresent(new string[0]);
+
+        Assert.AreEqual(Reflex, SdkDefineSynchronizer.Resolve(Reflex, present));
     }
 }

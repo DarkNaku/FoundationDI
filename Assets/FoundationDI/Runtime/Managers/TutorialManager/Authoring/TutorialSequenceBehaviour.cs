@@ -33,7 +33,11 @@ namespace DarkNaku.FoundationDI
         {
             if (resolver == null) return;
 
-            resolver.TryResolve(out _tutorial);
+            // 이미 등록했으면 매니저를 바꾸지 않는다 — 바꾸면 OnDestroy의 해제가 엉뚱한 매니저로 간다.
+            if (_registered) return;
+
+            // 해석에 성공했을 때만 바꾼다 — 서비스가 덜 담긴 리졸버로 다시 와도(Reflex 주입 뒤 손 주입) 받은 것을 잃지 않는다.
+            if (resolver.TryResolve(out ITutorialManager tutorial)) _tutorial = tutorial;
 
             // Start가 이미 지났으면(DI 없는 프로젝트의 늦은 주입) 바로 등록한다. Start 전이면 Start가 등록한다.
             if (_hasStarted) TryRegister();

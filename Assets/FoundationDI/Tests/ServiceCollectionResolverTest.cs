@@ -122,4 +122,25 @@ public class ServiceCollectionResolverTest
 
         Assert.DoesNotThrow(() => resolver.InjectGameObject(null));
     }
+
+    [Test]
+    public void 구체_타입으로_넣어도_패키지_계약으로_해석된다()
+    {
+        var message = new MessageService();
+        var resolver = new ServiceCollectionResolver().Add(message);
+
+        Assert.AreSame(message, resolver.Resolve<IMessageService>());
+        Assert.AreSame(message, resolver.Resolve<MessageService>());
+    }
+
+    [Test]
+    public void 계약으로_명시해_넣은_값이_구체_타입에서_따라온_값보다_우선한다()
+    {
+        var explicitMessage = Substitute.For<IMessageService>();
+        var resolver = new ServiceCollectionResolver()
+            .Add(explicitMessage)
+            .Add(new MessageService());
+
+        Assert.AreSame(explicitMessage, resolver.Resolve<IMessageService>());
+    }
 }

@@ -32,9 +32,26 @@ namespace DarkNaku.FoundationDI
             return false;
         }
 
-        public void Inject(object target) => AttributeInjector.Inject(target, _container);
+        // [Inject] 멤버를 채운 뒤 receiver에도 리졸버를 넘긴다. 프레젠터·런타임 생성물이 [Inject] 없이
+        // IServiceResolverReceiver만 구현해도(DI 유무와 무관하게 쓰려고) Reflex 경로에서 서비스를 받게 한다.
+        // 패키지 컴포넌트는 [Inject] Construct와 이 호출이 겹쳐도 견딘다.
+        public void Inject(object target)
+        {
+            AttributeInjector.Inject(target, _container);
+
+            if (target is IServiceResolverReceiver receiver) receiver.Construct(this);
+        }
 
         public void InjectGameObject(GameObject target)
-            => GameObjectInjector.InjectRecursive(target, _container);
+        {
+            GameObjectInjector.InjectRecursive(target, _container);
+
+            if (target == null) return;
+
+            foreach (var receiver in target.GetComponentsInChildren<IServiceResolverReceiver>(true))
+            {
+                receiver.Construct(this);
+            }
+        }
     }
 }

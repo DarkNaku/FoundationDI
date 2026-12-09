@@ -48,7 +48,8 @@ namespace DarkNaku.FoundationDI
         {
             if (resolver == null) return;
 
-            resolver.TryResolve(out _soundService);
+            // 해석에 성공했을 때만 바꾼다 — 서비스가 덜 담긴 리졸버로 다시 와도(Reflex 주입 뒤 손 주입) 받은 것을 잃지 않는다.
+            if (resolver.TryResolve(out ISoundService sound)) _soundService = sound;
 
             if (_hasStarted) TryBegin();
         }

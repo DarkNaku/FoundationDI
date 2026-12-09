@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace DarkNaku.FoundationDI
 {
@@ -17,6 +18,12 @@ namespace DarkNaku.FoundationDI
         internal static Func<IAdDispatcher> Factory = CreateDefault;
 
         public static IAdDispatcher Instance => _instance ??= Factory();
+
+        // 도메인 리로드를 끈 프로젝트(Enter Play Mode Options)는 정적 필드가 Play 사이에 남는다.
+        // 러너 GameObject는 Play 종료와 함께 파괴되므로, 비우지 않으면 다음 세션은 러너 없는 디스패처를
+        // 받아 Post·Delay·NextFrames가 조용히 영원히 돌지 않는다. 씬 로드보다 먼저 비운다.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetForPlaySession() => _instance = null;
 
         internal static void ResetForTests()
         {

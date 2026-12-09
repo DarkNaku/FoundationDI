@@ -269,4 +269,20 @@ public class UIButtonTest
 
         Assert.AreEqual(0, _clicks);
     }
+
+    // Reflex 주입 뒤 서비스가 덜 담긴 리졸버로 다시 주입해도 이미 받은 서비스를 잃지 않는다.
+    [Test]
+    public void 나중_리졸버에_없는_서비스는_이전에_받은_것을_유지한다()
+    {
+        var sound = Substitute.For<ISoundService>();
+        var sfx = SFX.FromTag("Click");
+        var button = _go.AddComponent<UIButton>();
+        button.ConfigureForTest(sfx, default, useHaptic: false, HapticImpact.Light);
+
+        button.Construct(new ServiceCollectionResolver().Add(sound));
+        button.Construct(new ServiceCollectionResolver());
+        button.onClick.Invoke();
+
+        sound.Received(1).CreateSound(sfx);
+    }
 }
