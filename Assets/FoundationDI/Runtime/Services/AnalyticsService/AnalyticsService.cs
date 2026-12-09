@@ -6,7 +6,7 @@ namespace DarkNaku.FoundationDI
 {
     // 등록된 모든 provider에 같은 호출을 브로드캐스트한다. 라우팅 규칙은 없다 —
     // 무엇을 무시할지는 각 어댑터(또는 MMP 대시보드)가 결정한다.
-    public sealed class AnalyticsService : IAnalyticsService
+    public sealed partial class AnalyticsService : IAnalyticsService
     {
         // provider SDK 초기화와 활성 목록을 쥔다. ConsentService가 UMP 전에 같은 인스턴스를 기다린다.
         private readonly AnalyticsProviderInitializer _initializer;

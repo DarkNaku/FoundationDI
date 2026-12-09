@@ -4,7 +4,6 @@ using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.UI;
-using Reflex.Core;
 
 public class UISwapButtonTest
 {

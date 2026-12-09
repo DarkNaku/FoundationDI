@@ -196,6 +196,8 @@ builder.RegisterIAPService(new IAPServiceOptions
         new IAPProductDefinition(row.Pid, IAPProductType.Consumable, googlePlayId: row.GoogleId, appleId: row.AppleId)),
 });
 ```
+
+> **Reflex 없이 쓰기(0.26)** — `IAPService.Create(options, fulfillment, validator, asyncValidator, entitlements)` — 넘기지 않은 것은 등록과 같은 기본 구현으로 채운다. 원스토어는 `OneStoreIAPService.Create(licenseKey, ...)`. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
 - **`Automatically initialize UnityPurchasing`(Codeless 자동 초기화)를 반드시 끈다.** 기본값이 켜짐이고,
   켜져 있으면 `CodelessIAPStoreListener`가 따로 스토어에 연결해 구매를 처리한다 — 지급을 저장할 때까지
   확정을 미루는 이 서비스의 규율이 깨진다. 켜져 있으면 초기화와 상수 생성 때 에러 로그가 남는다.

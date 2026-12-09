@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "FoundationDI",
+        "FoundationDI.Reflex",
         "Reflex",
         "Unity.Purchasing",
         "Unity.Purchasing.Security",
@@ -17,6 +18,12 @@
     "defineConstraints": [
         "FOUNDATIONDI_UNITYIAP"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.gustavopsantos.reflex",
+            "expression": "1.0.0",
+            "define": "FOUNDATIONDI_REFLEX"
+        }
+    ],
     "noEngineReferences": false
 }

@@ -48,17 +48,24 @@ namespace DarkNaku.FoundationDI.Editor
         // (FoundationDILinkTableConsistencyTest가 asmdef와 대조해 강제한다).
         public IReadOnlyList<string> PreservedAssemblies { get; }
 
+        // false면 동기화기가 이 심볼을 켜고 끄지 않는다(사용자가 넣은 값은 그대로 둔다). link.xml 보존만 한다.
+        // 패키지 코어까지 이 심볼에 걸린 항목(Reflex)용이다 — 자동으로 켜 두면 SDK를 지울 때 코어와 동기화기
+        // 자신까지 컴파일이 깨져 심볼을 영영 못 지운다. 그런 항목은 asmdef versionDefines로만 켠다.
+        public bool ManagesSymbol { get; }
+
         public SdkDefineEntry(string symbol,
                               string assemblyName,
                               string displayName,
                               string adapterAssembly,
-                              IReadOnlyList<string> preservedAssemblies)
+                              IReadOnlyList<string> preservedAssemblies,
+                              bool managesSymbol = true)
         {
             Symbol = symbol;
             AssemblyName = assemblyName;
             DisplayName = displayName;
             AdapterAssembly = adapterAssembly;
             PreservedAssemblies = preservedAssemblies ?? new string[0];
+            ManagesSymbol = managesSymbol;
         }
     }
 
@@ -70,6 +77,19 @@ namespace DarkNaku.FoundationDI.Editor
         // 어댑터가 생기는 시점에 여기에 한 줄 추가한다.
         public static readonly IReadOnlyList<SdkDefineEntry> Entries = new[]
         {
+            // DI 프레임워크. FoundationDI.Reflex(등록 확장 메서드·리졸버·부트스트랩)와 씬 컴포넌트의
+            // [Inject]가 이 심볼에 걸린다. 심볼은 각 asmdef의 versionDefines(com.gustavopsantos.reflex)로만 켠다 —
+            // 패키지가 있으면 즉시 켜지고 지우면 즉시 꺼져 업그레이드·제거 어느 쪽에서도 교착이 없고, 이 동기화기가
+            // 다루지 않는 빌드 타깃(WebGL 등)에서도 동작한다. 전역 심볼로 관리하지 않는 이유는 ManagesSymbol 참고.
+            // Assets/에 직접 설치한 Reflex는 사용자가 심볼을 손으로 넣는다. 이 항목은 link.xml 보존용이다
+            // (Reflex는 생성자를 리플렉션으로 찾으므로 통째로 보존한다).
+            new SdkDefineEntry("FOUNDATIONDI_REFLEX",
+                               "Reflex",
+                               "Reflex",
+                               "FoundationDI.Reflex",
+                               new[] { "Reflex" },
+                               managesSymbol: false),
+
             new SdkDefineEntry("FOUNDATIONDI_FIREBASE",
                                "Firebase.Analytics",
                                "Firebase Analytics",
@@ -80,7 +100,8 @@ namespace DarkNaku.FoundationDI.Editor
                                "Unity.Purchasing",
                                "Unity In-App Purchasing",
                                "FoundationDI.UnityIAP",
-                               new[] { "Unity.Purchasing", "Unity.Purchasing.Security", "Unity.Purchasing.SecurityCore" }),
+                               new[] { "Unity.Purchasing", "Unity.Purchasing.Security", "Unity.Purchasing.SecurityCore",
+                                       "FoundationDI.Reflex" }),
 
             // 원스토어 플러그인에는 asmdef가 없다. 게임이 플러그인 폴더에 이 이름의 asmdef를 만들면
             // (Tools/FoundationDI/IAP/Create OneStore Assembly Definition) 심볼이 켜진다. 어댑터는 IIAPService를
@@ -89,7 +110,7 @@ namespace DarkNaku.FoundationDI.Editor
                                "OneStoreCorpPlugins",
                                "ONE store In-App Purchase",
                                "FoundationDI.OneStore",
-                               new[] { "OneStoreCorpPlugins", "FoundationDI.UnityIAP", "Unity.Purchasing" }),
+                               new[] { "OneStoreCorpPlugins", "FoundationDI.UnityIAP", "Unity.Purchasing", "FoundationDI.Reflex" }),
 
             new SdkDefineEntry("FOUNDATIONDI_APPLOVIN",
                                "MaxSdk.Scripts",

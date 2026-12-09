@@ -47,6 +47,8 @@ public class SceneInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `var clock = new TutorialClock(); new TutorialManager(message, new TutorialTargetRegistry(clock), new PlayerPrefsTutorialProgressStorage(saveKey), clock)`. 씬의 `TutorialTarget`·`TutorialSequenceBehaviour`에는 `ServiceCollectionResolver`에 `ITutorialTargetRegistry`·`ITutorialManager`를 담아 `InjectGameObject`로 넘긴다(활성화·Start 뒤에 넘겨도 그때 등록한다). 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 저장 키를 나누고 싶으면 `builder.RegisterTutorialManager("chapter1")`, 진행도를 서버와 동기화하려면 `ITutorialProgressStorage`를 구현해 `builder.RegisterTutorialManager(myStorage)`로 넘깁니다.
 
 > ### 씬 인스톨러에 두세요

@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "FoundationDI",
+        "FoundationDI.Reflex",
         "FoundationDI.UnityIAP",
         "FoundationDI.UnityIAP.Editor",
         "FoundationDI.TestSupport",
@@ -27,6 +28,12 @@
         "UNITY_INCLUDE_TESTS",
         "FOUNDATIONDI_UNITYIAP"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.gustavopsantos.reflex",
+            "expression": "1.0.0",
+            "define": "FOUNDATIONDI_REFLEX"
+        }
+    ],
     "noEngineReferences": false
 }

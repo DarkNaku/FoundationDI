@@ -3,7 +3,6 @@ using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using Reflex.Core;
 using DarkNaku.FoundationDI;
 
 public class UINavigatorBackTests

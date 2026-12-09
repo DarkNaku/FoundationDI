@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using Reflex.Core;
 
 namespace DarkNaku.FoundationDI.Samples
@@ -10,3 +11,4 @@ namespace DarkNaku.FoundationDI.Samples
         }
     }
 }
+#endif

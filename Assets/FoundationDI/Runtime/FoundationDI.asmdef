@@ -20,6 +20,11 @@
             "name": "com.unity.inputsystem",
             "expression": "1.0.0",
             "define": "FOUNDATIONDI_INPUTSYSTEM"
+        },
+        {
+            "name": "com.gustavopsantos.reflex",
+            "expression": "1.0.0",
+            "define": "FOUNDATIONDI_REFLEX"
         }
     ],
     "noEngineReferences": false

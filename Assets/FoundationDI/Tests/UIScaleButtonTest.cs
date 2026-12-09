@@ -3,7 +3,6 @@ using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using Reflex.Core;
 
 public class UIScaleButtonTest
 {

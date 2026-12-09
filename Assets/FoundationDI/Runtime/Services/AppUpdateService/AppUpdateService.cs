@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DarkNaku.FoundationDI
 {
-    public sealed class AppUpdateService : IAppUpdateService
+    public sealed partial class AppUpdateService : IAppUpdateService
     {
         private readonly Func<IAppUpdateStore> _storeFactory;
 

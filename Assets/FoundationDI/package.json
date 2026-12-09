@@ -1,10 +1,10 @@
 {
   "name": "com.darknaku.foundationdi",
   "displayName": "FoundationDI",
-  "version": "0.25.1",
+  "version": "0.26.0",
   "unity": "6000.3",
   "author": "DarkNaku",
-  "description": "DarkNaku's DI Foundation Package.",
+  "description": "DarkNaku's DI Foundation Package. Reflex is optional — services can be created directly.",
   "dependencies": {
     "com.unity.addressables.android": "1.0.7"
   },

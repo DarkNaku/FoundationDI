@@ -5,8 +5,7 @@
         "FoundationDI.TestSupport",
         "FoundationDI.Editor",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner",
-        "Reflex"
+        "UnityEditor.TestRunner"
     ],
     "includePlatforms": [
         "Editor"

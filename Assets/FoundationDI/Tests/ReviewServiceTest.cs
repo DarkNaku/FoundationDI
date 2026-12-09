@@ -2,7 +2,6 @@ using System;
 using System.Text.RegularExpressions;
 using DarkNaku.FoundationDI;
 using NUnit.Framework;
-using Reflex.Core;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -74,21 +73,6 @@ public class ReviewServiceTest
 
         Assert.IsFalse(sut.Request());
     }
-
-    [Test]
-    public void 등록하면_IReviewService가_해석된다()
-    {
-        var settings = ScriptableObject.CreateInstance<ReviewServiceSettings>();
-        var builder = new ContainerBuilder();
-        builder.RegisterReviewService(settings);
-
-        using var container = builder.Build();
-
-        Assert.IsInstanceOf<ReviewService>(container.Resolve<IReviewService>());
-
-        UnityEngine.Object.DestroyImmediate(settings);
-    }
-
     [Test]
     public void 에디터에서는_요청을_로그로만_남기는_창구를_쓴다()
     {

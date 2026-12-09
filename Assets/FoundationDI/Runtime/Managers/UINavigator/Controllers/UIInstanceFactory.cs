@@ -19,7 +19,8 @@ namespace DarkNaku.FoundationDI
         internal UIPresenter CreatePresenter(Type presenterType, IUIElementHost host)
         {
             var presenter = (UIPresenter)Activator.CreateInstance(presenterType);
-            _resolver.Inject(presenter);
+            // DI 없이 만든 내비게이터는 리졸버가 없다 — 프레젠터는 주입 없이 만든다.
+            _resolver?.Inject(presenter);
             presenter.BindHost(host);
             return presenter;
         }

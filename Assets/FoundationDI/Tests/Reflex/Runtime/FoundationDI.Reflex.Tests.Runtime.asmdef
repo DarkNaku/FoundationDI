@@ -1,0 +1,34 @@
+{
+    "name": "FoundationDI.Reflex.Tests.Runtime",
+    "rootNamespace": "",
+    "references": [
+        "FoundationDI",
+        "FoundationDI.Reflex",
+        "FoundationDI.TestSupport",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "Reflex"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "NSubstitute.dll",
+        "Castle.Core.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "FOUNDATIONDI_REFLEX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.gustavopsantos.reflex",
+            "expression": "1.0.0",
+            "define": "FOUNDATIONDI_REFLEX"
+        }
+    ],
+    "noEngineReferences": false
+}

@@ -1,4 +1,6 @@
+#if FOUNDATIONDI_REFLEX
 using Reflex.Attributes;
+#endif
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -10,7 +12,7 @@ namespace DarkNaku.FoundationDI
     /// 서비스는 선택적으로 주입된다 — 등록되지 않은 서비스는 그 기능만 조용히 꺼진다.
     /// </summary>
     [AddComponentMenu("FoundationDI/UI Button")]
-    public class UIButton : Button
+    public class UIButton : Button, IServiceResolverReceiver
     {
         [Header("Sound")]
         [SerializeField] private SFX _sfx;
@@ -58,13 +60,16 @@ namespace DarkNaku.FoundationDI
         /// 그 뒤 순번 전체의 주입이 막힌다.
         /// IServiceResolver는 ServiceResolverBootstrap이 루트·씬 양쪽에 항상 등록한다.
         /// </summary>
+#if FOUNDATIONDI_REFLEX
         [Inject]
+#endif
         public void Construct(IServiceResolver resolver)
         {
             if (resolver == null) return;
 
-            resolver.TryResolve(out _soundService);
-            resolver.TryResolve(out _hapticService);
+            // 해석에 성공했을 때만 바꾼다 — 서비스가 덜 담긴 리졸버로 다시 와도(Reflex 주입 뒤 손 주입) 받은 것을 잃지 않는다.
+            if (resolver.TryResolve(out ISoundService sound)) _soundService = sound;
+            if (resolver.TryResolve(out IHapticService haptic)) _hapticService = haptic;
         }
 
         protected override void Awake()

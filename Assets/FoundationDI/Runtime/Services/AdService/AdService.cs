@@ -50,7 +50,7 @@ namespace DarkNaku.FoundationDI
         }
     }
 
-    public class AdService : IAdService
+    public partial class AdService : IAdService
     {
         private readonly IAdProvider _provider;
         private readonly IAdDispatcher _dispatcher;

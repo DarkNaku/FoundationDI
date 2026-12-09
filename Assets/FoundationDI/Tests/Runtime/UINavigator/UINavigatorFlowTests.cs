@@ -4,7 +4,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
-using Reflex.Core;
 using DarkNaku.FoundationDI;
 
 public class UINavigatorFlowTests

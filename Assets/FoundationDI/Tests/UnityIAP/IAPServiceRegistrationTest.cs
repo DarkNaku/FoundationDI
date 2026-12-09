@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using DarkNaku.FoundationDI;
 using NUnit.Framework;
 using Reflex.Core;
@@ -17,11 +18,11 @@ public class IAPServiceRegistrationTest
     [SetUp]
     public void SetUp()
     {
-        _original = IAPServiceRegistration.ServiceFactory;
+        _original = IAPService.Factory;
         _created = 0;
 
         // 에디트 모드에서는 StoreController를 만들 수 없다 — 배선만 검증하고 서비스는 대체 스토어로 만든다.
-        IAPServiceRegistration.ServiceFactory = dependencies =>
+        IAPService.Factory = dependencies =>
         {
             _created++;
             _dependencies = dependencies;
@@ -37,7 +38,7 @@ public class IAPServiceRegistrationTest
     }
 
     [TearDown]
-    public void TearDown() => IAPServiceRegistration.ServiceFactory = _original;
+    public void TearDown() => IAPService.Factory = _original;
 
     [Test]
     public void RegisterIAPService로_등록하면_IIAPService가_싱글턴으로_해석된다()
@@ -114,3 +115,4 @@ public class IAPServiceRegistrationTest
         Assert.AreSame(options, _dependencies.Options);
     }
 }
+#endif

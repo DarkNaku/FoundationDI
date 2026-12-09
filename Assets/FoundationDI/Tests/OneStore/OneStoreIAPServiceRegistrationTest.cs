@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using DarkNaku.FoundationDI;
 using NUnit.Framework;
 using Reflex.Core;
@@ -14,11 +15,11 @@ public class OneStoreIAPServiceRegistrationTest
     [SetUp]
     public void SetUp()
     {
-        _original = OneStoreIAPServiceRegistration.ServiceFactory;
+        _original = OneStoreIAPService.Factory;
         _created = 0;
 
         // 에디트 모드에는 원스토어 SDK가 없다 — 배선만 검증하고 서비스는 대역 클라이언트로 만든다.
-        OneStoreIAPServiceRegistration.ServiceFactory = (licenseKey, dependencies) =>
+        OneStoreIAPService.Factory = (licenseKey, dependencies) =>
         {
             _created++;
             _licenseKey = licenseKey;
@@ -29,7 +30,7 @@ public class OneStoreIAPServiceRegistrationTest
     }
 
     [TearDown]
-    public void TearDown() => OneStoreIAPServiceRegistration.ServiceFactory = _original;
+    public void TearDown() => OneStoreIAPService.Factory = _original;
 
     [Test]
     public void 등록하면_IIAPService가_싱글턴으로_해석되고_라이선스_키가_전달된다()
@@ -94,3 +95,4 @@ public class OneStoreIAPServiceRegistrationTest
         Assert.AreEqual("remove_ads", definitions[1].storeSpecificId);
     }
 }
+#endif

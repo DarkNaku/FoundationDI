@@ -36,6 +36,8 @@ public class RootInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `new HapticService()`. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 ### 2) 프리셋 재생
 
 ```csharp

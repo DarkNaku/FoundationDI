@@ -5,7 +5,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using Reflex.Core;
 using DarkNaku.FoundationDI;
 
 public class UINavigatorSceneLifetimeTests

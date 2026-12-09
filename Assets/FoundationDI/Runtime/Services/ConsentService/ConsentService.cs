@@ -9,7 +9,7 @@ namespace DarkNaku.FoundationDI
     // 실패해도 게임을 막지 않는다. UMP 실패·예외는 경고만 남기고 캐시된 이전 세션 값으로 진행한다
     // (TileExplorer·VitaMahjong과 같은 정책). 약관만은 예외다 — 수락하지 않으면 PolicyAccepted=false로
     // 끝나고 광고·분석이 시작되지 않는다.
-    public sealed class ConsentService : IConsentService
+    public sealed partial class ConsentService : IConsentService
     {
         // UMP 정보 갱신(네트워크)이 실패했을 때 스스로 다시 판정하는 간격. 마지막 값이 상한으로 반복된다.
         // 첫 실행 오프라인이면 게임이 다시 부르지 않는 한 판정이 영원히 나지 않아, 분석 버퍼가 쌓이기만

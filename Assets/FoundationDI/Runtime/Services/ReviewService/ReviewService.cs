@@ -4,7 +4,7 @@ using UnityEngine;
 namespace DarkNaku.FoundationDI
 {
     // 리뷰 창 때문에 게임 흐름이 끊기면 안 되므로 예외는 삼키고 경고만 남긴다.
-    public sealed class ReviewService : IReviewService
+    public sealed partial class ReviewService : IReviewService
     {
         private readonly Func<IStoreReview> _storeFactory;
 

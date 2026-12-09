@@ -45,6 +45,8 @@ public class RemoteConfigInitializeItem : InitializeItem
 builder.RegisterInitializeService();
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `new InitializeService(resolver)` — `resolver`는 `ServiceCollectionResolver`에 서비스를 담아 넘긴다. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 `IServiceResolver`는 Reflex가 자동으로 주입하므로 별도 등록이 필요 없습니다.
 
 ### 4) 호출

@@ -1,0 +1,25 @@
+{
+    "name": "FoundationDI.Reflex",
+    "rootNamespace": "",
+    "references": [
+        "FoundationDI",
+        "Reflex"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "FOUNDATIONDI_REFLEX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.gustavopsantos.reflex",
+            "expression": "1.0.0",
+            "define": "FOUNDATIONDI_REFLEX"
+        }
+    ],
+    "noEngineReferences": false
+}

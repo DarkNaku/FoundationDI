@@ -46,6 +46,8 @@ public class SceneInstaller : MonoBehaviour, IInstaller
 }
 ```
 
+> **Reflex 없이 쓰기(0.26)** — `UINavigator.Create(settings, resource, resolver)` — 씬 수명이라 씬을 떠날 때 `Dispose()`를 부른다(그래서 구체 타입 `UINavigator`를 돌려준다). 프레젠터가 서비스를 받으려면 `IServiceResolverReceiver`를 구현한다 — `[Inject]`는 Reflex 전용이다. 자세한 내용은 [패키지 README](../../../README.md#reflex-없이-쓰기).
+
 > `IResourceService`가 부모(루트 컨테이너)에서 해결되려면 루트 컨테이너에 그것이 등록돼 있어야 합니다. Reflex는 씬 컨테이너를 **항상** 루트 컨테이너의 자식으로 만들고(`Container.RootContainer.Scope(...)`), 루트 컨테이너는 `Resources/ReflexSettings.asset`의 `RootScopes`에 등록된 프리팹들의 `IInstaller`로 구성됩니다. 부모 연결을 손으로 지정할 일은 없습니다 — 루트 인스톨러에 `IResourceService`를 등록했는지만 확인하세요.
 
 > 백엔드는 `IResourceProvider` 구현체 선택으로 결정됩니다. 호스트 샘플은 `ResourcesProvider`(Resources)를 쓰며, Addressables는 선택입니다.

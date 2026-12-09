@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 개요
 
-FoundationDI는 DarkNaku의 DI(의존성 주입) 기반 Unity 게임 개발 파운데이션 패키지입니다. Reflex를 코어로 Addressables와 Unity `Awaitable`을 조합한 공통 서비스 계층을 제공합니다. **R3와 UniTask 의존은 제거됐다** — 런타임·테스트 모두 `Awaitable`만 쓴다.
+FoundationDI는 DarkNaku의 DI(의존성 주입) 기반 Unity 게임 개발 파운데이션 패키지입니다. Reflex(선택)를 DI 컨테이너로, Addressables와 Unity `Awaitable`을 조합한 공통 서비스 계층을 제공합니다. **Reflex는 0.26부터 옵셔널이다** — 없으면 서비스를 `XxxService.Create(...)`/생성자로 직접 만든다. **R3와 UniTask 의존은 제거됐다** — 런타임·테스트 모두 `Awaitable`만 쓴다.
 
 - **Unity 버전**: 6000.3.17f1 (`ProjectSettings/ProjectVersion.txt`)
 - **배포 형태**: UPM 패키지 (`Assets/FoundationDI/` = `com.darknaku.foundationdi`). 즉 이 리포지토리는 패키지 개발용 호스트 프로젝트이며, 재사용 코드는 모두 `Assets/FoundationDI/` 안에 있어야 한다. `Assets/Scripts/`는 패키지를 시험하는 호스트 프로젝트 전용 코드다.
@@ -40,9 +40,18 @@ NuGet 의존성은 **NuGetForUnity**(`Assets/NuGet/`)가 `Assets/packages.config
 ## 아키텍처
 
 ### DI 컴포지션 루트
-DI 코어는 **Reflex 14.3.1**이다. `Assets/Scripts/Installers/RootInstaller.cs`가 `MonoBehaviour, IInstaller`로 앱 수명 서비스를 등록한다. `Assets/Prefabs/RootScope.prefab`(= `ContainerScope` + `RootInstaller`)이 `Assets/Resources/ReflexSettings.asset`의 `RootScopes`에 등록돼 있어 Reflex가 루트 컨테이너를 만들 때 이 인스톨러를 부른다. 프리팹은 씬에 배치하지 않는다.
+DI 컨테이너는 **Reflex 14.3.1**이고 **옵셔널**이다(아래 "Reflex 옵셔널화"). `Assets/Scripts/Installers/RootInstaller.cs`가 `MonoBehaviour, IInstaller`로 앱 수명 서비스를 등록한다. `Assets/Prefabs/RootScope.prefab`(= `ContainerScope` + `RootInstaller`)이 `Assets/Resources/ReflexSettings.asset`의 `RootScopes`에 등록돼 있어 Reflex가 루트 컨테이너를 만들 때 이 인스톨러를 부른다. 프리팹은 씬에 배치하지 않는다.
 
 씬 수명 컴포넌트는 `Assets/Scripts/Installers/SceneInstaller.cs`에 등록한다. 씬의 GameObject 하나에 `ContainerScope` + `SceneInstaller`를 붙이면 그 씬의 자식 컨테이너가 생긴다. `UINavigator`가 대표 사례다 — 씬 컨테이너에 등록해야 캔버스·풀·프리젠터가 그 씬의 수명을 갖는다. `IResourceService` 등 앱 수명 서비스는 부모(루트 컨테이너)에서 해결된다.
+
+**Reflex 옵셔널화(0.26)**: Reflex를 아는 코드는 옵셔널 어셈블리 `FoundationDI.Reflex`(`Runtime/DI/Reflex/`, `FOUNDATIONDI_REFLEX`)에 모았다 — 등록 확장 메서드 `RegisterXxx` 전부, `ReflexServiceResolver`, `ServiceResolverBootstrap`. 코어에 남은 Reflex 흔적은 씬 컴포넌트 5종의 `[Inject]` 한 줄(`#if FOUNDATIONDI_REFLEX`)뿐이고, IAP·OneStore 등록은 각자 어셈블리 안에 `#if`로 있다(`FoundationDI.Reflex`가 옵셔널 어셈블리를 참조할 수 없어서).
+- **조립 로직은 코어의 공개 `XxxService.Create(...)`에 있다**(`XxxService.Create.cs`, 클래스는 `partial`). 등록은 컨테이너에서 꺼낸 값을 `Create`에 넘기기만 한다. `FoundationDI.Reflex`에 `InternalsVisibleTo`를 **주지 않는다** — 그래야 DI 없는 사용자가 쓰는 API와 Reflex 등록이 같은 경로라는 것이 구조로 보장된다. 새 서비스도 `Create`를 먼저 만들고 등록은 그것을 부르게 한다. 선택 의존은 null 허용 인자, 설정 null이면 에러 로그 후 null, 반환은 인터페이스(예외: `UINavigator.Create`는 `IUINavigator`가 `IDisposable`이 아니라 구체 타입).
+- **심볼은 asmdef `versionDefines`로만 켠다**(Reflex를 쓰는 asmdef마다 `com.gustavopsantos.reflex` → `FOUNDATIONDI_REFLEX`). 업그레이드 직후 심볼이 없어 사용자 인스톨러가 깨지고 그 에러로 도메인 리로드가 막혀 `SdkDefineSynchronizer`가 끝내 돌지 않는 교착, 동기화기가 다루지 않는 WebGL 등을 피한다. `SdkDefineTable`에도 항목이 있지만 **`managesSymbol: false`(link.xml 보존 전용)** 다 — 이 심볼에는 코어(씬 컴포넌트 `[Inject]`)까지 걸려 있어, 전역 심볼로 켜 두면 Reflex를 지울 때 코어와 동기화기 자신까지 깨져 심볼을 영영 못 지운다(최종 리뷰에서 잡혔다). `Assets/`에 직접 넣은 Reflex는 사용자가 심볼을 손으로 넣는다.
+- **DI 없는 리졸버 `ServiceCollectionResolver`**: `Add<T>`로 직접 만든 인스턴스를 담는다. `Inject`/`InjectGameObject`는 `IServiceResolverReceiver`에 `Construct(this)`를 부른다(`[Inject]` 멤버는 다루지 않는다). 씬 컴포넌트 5종과 프레젠터가 receiver다.
+- **씬 컴포넌트는 늦은·중복 `Construct`를 견딘다** — DI 없는 프로젝트는 Awake·Start 뒤에 주입한다. `MusicZone`/`OutputVolumeSlider`는 Start 뒤에 오면 그때 시작하고, Tutorial 두 컴포넌트는 활성화/Start 뒤에 오면 그때 등록한다(그 전에 오면 기존처럼 OnEnable/Start가 등록 — Reflex의 Awake 전 주입 순서를 바꾸지 않는다). 생명주기 로직은 `internal Handle*()`로 열려 EditMode에서 검증된다.
+- **디스패처를 생략하면 `SharedMainThreadDispatcher.Instance`**(러너 하나)를 쓴다. Reflex 등록은 컨테이너 싱글턴을 넘긴다. `SubsystemRegistration`에서 인스턴스를 비운다 — 이 호스트처럼 도메인 리로드를 끈 프로젝트는 정적 필드가 Play 사이에 남아, 비우지 않으면 두 번째 Play부터 러너 없는 디스패처가 조용히 아무것도 돌리지 않는다.
+- `ServiceCollectionResolver.Add`는 구체 타입으로 넣어도 인스턴스가 구현한 `DarkNaku.FoundationDI` 인터페이스로 해석된다(명시 계약이 우선). `ReflexServiceResolver.Inject`/`InjectGameObject`도 `[Inject]` 뒤에 receiver의 `Construct`를 부른다. 씬 컴포넌트의 `Construct`는 해석에 성공한 서비스만 대입하고, Tutorial 둘은 등록된 뒤에는 레지스트리를 바꾸지 않는다.
+- 테스트: Reflex 컨테이너를 쓰는 테스트는 `Tests/Reflex/`(`FoundationDI.Reflex.Tests`, `.Runtime`)에 있고 `FoundationDI.Tests`를 참조해 대역을 공유한다. 코어 테스트 asmdef는 Reflex를 참조하지 않는다. Reflex 없는 컴파일은 manifest에서 Reflex를 빼고 전역 심볼도 지운 뒤 에러가 `Assets/Scripts/`(호스트)에만 나는지로 확인했다(0.26).
 
 **리졸버는 패키지 자체 seam `IServiceResolver`로 감싼다**(`Runtime/DI/`). Reflex의 `Container`는 `sealed`라 모킹할 수 없고, 컨테이너 타입이 공개 시그니처에 새면 DI 교체가 곧 공개 API 파괴가 되기 때문이다. `ServiceResolverBootstrap`이 `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`에서 루트·씬 컨테이너 양쪽에 자동 등록한다 — **`BeforeSceneLoad`여야 한다.** Reflex의 `UnityInjector`가 `AfterAssembliesLoaded`에서 `ContainerScope.OnRootContainerBuilding`/`OnSceneContainerBuilding`을 null로 지우므로 그보다 이른 단계에서 구독하면 지워진다.
 
@@ -269,7 +278,7 @@ Director(DarkNaku의 씬/플로우 라이브러리), Input System, URP 2D가 구
 
 - 네임스페이스는 `DarkNaku.FoundationDI`.
 - `IXxxService : IDisposable` 인터페이스 + `XxxService` 구현 클래스 쌍으로 작성한다.
-- Reflex로 등록한다 (`RootInstaller.InstallBindings`에서 `builder.RegisterType(typeof(XxxService), new[] { typeof(IXxxService) }, Lifetime.Singleton, Resolution.Lazy)`). `using Reflex.Enums;`와 `using UnityEngine;`을 함께 쓰면 `Resolution`이 모호해지므로 `using Resolution = Reflex.Enums.Resolution;` 별칭을 넣는다.
+- 손 조립 `XxxService.Create(...)`(또는 public 생성자)를 먼저 만들고, Reflex 등록 확장 메서드는 `Runtime/DI/Reflex/XxxServiceRegistration.cs`(`FoundationDI.Reflex`)에 두어 `Create`를 부르게 한다. 게임 쪽은 `RootInstaller.InstallBindings`에서 `builder.RegisterXxxService(...)`로 등록한다. `using Reflex.Enums;`와 `using UnityEngine;`을 함께 쓰면 `Resolution`이 모호해지므로 `using Resolution = Reflex.Enums.Resolution;` 별칭을 넣는다.
 - **테스트 가능성을 위한 seam 분리**: 외부 의존(Addressables, 파일 IO 등)은 `IXxxProvider` 같은 인터페이스로 추상화하고, 기본 생성자는 실제 구현을 주입하고 별도 생성자는 인터페이스를 주입받게 한다. EditMode 단위 테스트는 NSubstitute로 이 seam을 대체해 외부 의존 없이 검증한다.
 - 테스트 어셈블리는 `FoundationDI.Tests`(EditMode, `overrideReferences: true`, `nunit.framework.dll`/`NSubstitute.dll`/`Castle.Core.dll` precompiled 참조)를 사용한다.
 

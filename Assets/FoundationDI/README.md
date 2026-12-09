@@ -1,19 +1,21 @@
 # FoundationDI
 
 ![Unity](https://img.shields.io/badge/Unity-6000.3%2B-black?logo=unity)
-![Version](https://img.shields.io/badge/version-0.10.10-blue)
+![Version](https://img.shields.io/badge/version-0.26.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Author](https://img.shields.io/badge/author-DarkNaku-orange)
+
+> **0.26.0** — Reflex가 **선택 의존성**이 되었습니다. Reflex 없이도 패키지가 컴파일되고, 서비스를 `XxxService.Create(...)`로 직접 만들어 쓸 수 있습니다([Reflex 없이 쓰기](#reflex-없이-쓰기)). Reflex 사용 프로젝트는 코드를 고칠 필요가 없습니다 — 단, **자기 asmdef에서 `FoundationDI`를 참조하고 `RegisterXxx`를 부르는 프로젝트는 그 asmdef에 `FoundationDI.Reflex` 참조를 추가**해야 합니다(등록 확장 메서드가 이 어셈블리로 옮겨졌다).
 
 > **0.9.0 BREAKING** — `UIService`가 `UINavigator`로 개명·이동되고, 캔버스가 앱 전역 상주(`DontDestroyOnLoad`)에서 **씬 수명**으로 바뀌었습니다. 등록 위치도 루트 `IInstaller`에서 씬 `IInstaller`로 옮겨야 합니다. 업그레이드 절차는 [UINavigator 마이그레이션](Runtime/Managers/UINavigator/README.md#08x--090-마이그레이션)을 참고하세요.
 
 > **0.4.0 BREAKING** — `UINavigatorSettings.ReferenceResolution`이 제거되고 루트 캔버스 프리팹 참조(`RootPrefab`)로 대체되었습니다. 업그레이드 절차는 [UINavigator 마이그레이션](Runtime/Managers/UINavigator/README.md#마이그레이션-030--040)을 참고하세요. 조치하지 않으면 기준 해상도가 코드 기본값(1920x1080)으로 폴백합니다.
 
-DI(의존성 주입) 기반 Unity 게임 개발 파운데이션 패키지입니다. [Reflex](https://github.com/hadashiA/Reflex)를 코어로 Addressables와 Unity `Awaitable`을 조합한 공통 서비스 계층(메시징·리소스·UI·풀·사운드·햅틱·초기화·광고·분석·인앱결제·튜토리얼)을 제공합니다. 각 서비스는 인터페이스(`IXxxService`)로 등록되어 생성자 주입으로 소비되며, 외부 의존(Addressables 등)은 seam으로 분리되어 EditMode 단위 테스트가 가능합니다.
+DI(의존성 주입) 기반 Unity 게임 개발 파운데이션 패키지입니다. [Reflex](https://github.com/gustavopsantos/reflex)(선택)를 DI 컨테이너로, Addressables와 Unity `Awaitable`을 조합한 공통 서비스 계층(메시징·리소스·UI·풀·사운드·햅틱·초기화·광고·분석·인앱결제·튜토리얼)을 제공합니다. 각 서비스는 인터페이스(`IXxxService`)로 등록되어 생성자 주입으로 소비되며, 외부 의존(Addressables 등)은 seam으로 분리되어 EditMode 단위 테스트가 가능합니다.
 
 ## 주요 기능
 
-- **DI 컴포지션** — Reflex `ContainerScope`에서 서비스를 인터페이스로 등록하고 생성자 주입으로 소비
+- **DI 컴포지션** — Reflex `ContainerScope`에서 서비스를 인터페이스로 등록하고 생성자 주입으로 소비. Reflex가 없으면 서비스를 `Create`로 직접 만들어 쓴다
 - **메시징** — 외부 라이브러리 없는 타입 기반 pub-sub. `IDisposable` 구독 토큰(R3를 쓴다면 `AddTo`와도 호환), 발행 스냅샷, 핸들러 예외 격리
 - **리소스 로딩** — Addressables 추상화. 키 단위 캐싱 + 참조 카운팅으로 핸들 생명주기를 한 곳에서 관리
 - **UI 시스템** — 씬 수명 Canvas(자신을 만든 씬에 속하며 씬 언로드 시 캔버스·풀·프리젠터가 함께 파괴, 렌더 모드/CanvasScaler는 루트 프리팹이 결정·미지정 시 ScreenSpaceOverlay 폴백) 위에 Page/Popup/Overlay 표시·전환, 모달 입력 차단, `Awaitable` 트랜지션 추상화. Page/Popup에 오버레이를 함께 노출하는 `WithOverlay`(동시 전환·`persistent` 연속 유지 옵션) 제공
@@ -39,8 +41,13 @@ FoundationDI는 다음 패키지를 전제로 합니다. 먼저 설치되어 있
 
 | 패키지 | Git URL |
 | --- | --- |
-| Reflex | `https://github.com/hadashiA/Reflex.git?path=Reflex/Assets/Reflex` |
 | Addressables | Unity Package Manager (`com.unity.addressables`) |
+
+DI 컨테이너 Reflex는 **선택**입니다. 설치하면 `FOUNDATIONDI_REFLEX`가 켜지고 `FoundationDI.Reflex` 어셈블리(등록 확장 메서드 `RegisterXxx`·리졸버 자동 등록)가 함께 컴파일됩니다.
+
+| 패키지 | Git URL |
+| --- | --- |
+| Reflex 14.3.1 | `https://github.com/gustavopsantos/reflex.git?path=/Assets/Reflex/#14.3.1` |
 
 비동기는 Unity 6의 `Awaitable`만 씁니다 — R3나 UniTask를 설치할 필요가 없습니다.
 
@@ -50,6 +57,7 @@ FoundationDI는 다음 패키지를 전제로 합니다. 먼저 설치되어 있
 
 | 서비스 | 패키지 | 스크립팅 심볼 |
 | --- | --- | --- |
+| DI 등록(`RegisterXxx`) | Reflex (`com.gustavopsantos.reflex`) | `FOUNDATIONDI_REFLEX` (아래 참고) |
 | IAPService | `com.unity.purchasing` (5.4.2+) | `FOUNDATIONDI_UNITYIAP` |
 | AnalyticsService | Firebase Analytics SDK | `FOUNDATIONDI_FIREBASE` |
 | AnalyticsService | Adjust SDK (`com.adjust.sdk` 5.x) | `FOUNDATIONDI_ADJUST` |
@@ -63,6 +71,11 @@ FoundationDI는 다음 패키지를 전제로 합니다. 먼저 설치되어 있
 - 관리 대상 심볼만 건드리므로 프로젝트의 다른 심볼은 그대로 보존됩니다.
 
 심볼이 없으면 각각 Dummy/Debug provider로 폴백해 에디터에서 전체 플로우를 그대로 확인할 수 있습니다.
+
+`FOUNDATIONDI_REFLEX`는 위의 자동 관리 대상이 **아닙니다.** UPM으로 설치한 Reflex면 각 asmdef의 versionDefines가 설치·제거와 동시에 켜고 끕니다(어느 빌드 타깃에서도). 전역 심볼로 관리하지 않는 이유는, 이 심볼에는 패키지 코어(씬 컴포넌트의 `[Inject]`)까지 걸려 있어 Reflex를 지울 때 전역 심볼이 남아 있으면 코어와 자동 관리 도구 자신까지 컴파일이 깨져 심볼을 끌 수 없게 되기 때문입니다.
+
+- `Assets/`에 직접 넣은 Reflex(UPM 아님)는 Player Settings의 Scripting Define Symbols에 `FOUNDATIONDI_REFLEX`를 **직접** 넣습니다. 그런 프로젝트가 나중에 Reflex를 지울 때는 이 심볼부터 지웁니다.
+- 다른 SDK 심볼이 켜진 채로 SDK를 지우면, 자기 코드가 그 SDK를 참조하는 한 컴파일 에러로 도메인 리로드가 멈춰 자동 관리가 심볼을 끄지 못할 수 있습니다. 그때는 자기 코드의 참조를 먼저 정리하거나 해당 심볼을 직접 지웁니다.
 
 ## iOS 빌드 후처리
 
@@ -140,6 +153,69 @@ public class TitleFlow
     public void Open() => _ui.Page<TitlePresenter>();
 }
 ```
+
+## Reflex 없이 쓰기
+
+Reflex를 설치하지 않은 프로젝트는 필요한 서비스만 골라 **직접 만들어** 씁니다. 등록 메서드(`RegisterXxx`)가 하던 조립은 각 서비스의 공개 `Create`가 그대로 하므로 동작이 같습니다 — Reflex 등록도 내부에서 같은 `Create`를 부릅니다.
+
+```csharp
+using DarkNaku.FoundationDI;
+using UnityEngine;
+
+public class GameBootstrap : MonoBehaviour
+{
+    [SerializeField] private SoundServiceSettings _soundSettings;
+    [SerializeField] private AdServiceSettings _adSettings;
+    [SerializeField] private UINavigatorSettings _uiSettings;
+
+    private UINavigator _ui;
+
+    private void Awake()
+    {
+        // 생성자로 충분한 서비스는 new, 조립이 필요한 서비스는 Create.
+        var resource = ResourceService.Create(ResourceBackend.Resources);
+        var sound = new SoundService(_soundSettings);
+        var haptic = new HapticService();
+        var ads = AdService.Create(_adSettings);      // 동의 서비스를 넘기지 않으면 ATT만 묻는다(경고)
+
+        // 씬 컴포넌트(UIButton·MusicZone·OutputVolumeSlider·TutorialTarget 등)와 프레젠터에 넘길 리졸버.
+        var resolver = new ServiceCollectionResolver()
+            .Add<IResourceService>(resource)
+            .Add<ISoundService>(sound)
+            .Add<IHapticService>(haptic)
+            .Add<IAdService>(ads);
+
+        _ui = UINavigator.Create(_uiSettings, resource, resolver);
+        resolver.Add<IUINavigator>(_ui);
+
+        // 씬에 미리 배치된 컴포넌트에 서비스를 넘긴다. Awake·Start 뒤에 불러도 컴포넌트가 그 시점에 시작한다.
+        foreach (var root in gameObject.scene.GetRootGameObjects()) resolver.InjectGameObject(root);
+    }
+
+    // UINavigator는 씬 수명이다. 씬을 떠날 때 정리한다.
+    private void OnDestroy() => _ui?.Dispose();
+}
+```
+
+- **서비스마다 하나씩만 만든다.** `Create`는 매번 새 인스턴스를 만든다. 게임이 들고 다닐 자리(정적 필드, 부트스트랩 등)는 게임이 정한다.
+- **디스패처**: 광고·동의·리뷰·업데이트·인앱결제는 메인 스레드 디스패처를 쓴다. 넘기지 않으면 `SharedMainThreadDispatcher.Instance` 하나를 함께 쓴다(러너 GameObject 하나). 플레이 중에만 만들 수 있다.
+- **서로 엮인 서비스는 인자로 잇는다**: `ConsentService.Create(settings, prerequisites: new[] { initializer })` + `AnalyticsService.Create(settings, initializer, consent)` + `AdService.Create(settings, consent, analytics)`. 분석 초기화기는 `AnalyticsService.CreateProviderInitializer(settings)` **하나를** 양쪽에 넘긴다.
+- **프레젠터가 서비스를 받으려면** `IServiceResolverReceiver`를 구현한다. `UINavigator.Create`에 넘긴 리졸버로 `Construct(resolver)`가 불린다. (`[Inject]` 속성은 Reflex 전용이다.)
+- **Reflex 유무와 무관하게 쓸 컴포넌트를 직접 만든다면**, receiver를 구현하고 `Construct`에 `#if FOUNDATIONDI_REFLEX [Inject] #endif`를 붙인다. 프레젠터와 런타임 생성물은 Reflex 리졸버도 receiver에 `Construct`를 불러 주지만, **씬에 미리 배치된 컴포넌트는 Reflex `ContainerScope`가 직접 주입하므로 `[Inject]`가 있어야 받는다.** `Construct`는 두 번(또는 Awake·Start 뒤에) 올 수 있으니 해석에 성공한 서비스만 대입한다.
+- `Add`는 타입 인자를 생략해 구체 타입으로 넣어도 그 인스턴스가 구현한 패키지 인터페이스로 해석된다(`Add(new SoundService(s))` → `ISoundService`). 게임이 정의한 인터페이스로 꺼내려면 `Add<IMyService>(...)`처럼 계약을 명시한다.
+- **런타임에 생성한 오브젝트**는 `PoolManager`(생성자에 리졸버를 넘긴 경우)와 `UINavigator`가 알아서 리졸버를 넘긴다. 직접 `Instantiate`한 것은 `resolver.InjectGameObject(go)`를 부른다.
+
+| 서비스 | 만드는 법 |
+| --- | --- |
+| Message / Haptic / Sound / Initialize | `new MessageService()` · `new HapticService()` · `new SoundService(settings)` · `new InitializeService(resolver)` |
+| Resource | `ResourceService.Create(ResourceBackend)` |
+| Ad / Analytics / Consent | `AdService.Create` · `AnalyticsService.Create` · `ConsentService.Create` |
+| LocalNotification / Review / AppUpdate | `LocalNotificationService.Create` · `ReviewService.Create` · `AppUpdateService.Create` |
+| IAP / OneStore | `IAPService.Create` · `OneStoreIAPService.Create(licenseKey)` |
+| UINavigator / PoolManager | `UINavigator.Create(settings, resource, resolver)` · `new PoolManager(resource, resolver, root)` |
+| TutorialManager | `new TutorialManager(message, new TutorialTargetRegistry(clock), new PlayerPrefsTutorialProgressStorage(saveKey), clock)` (`clock = new TutorialClock()`) |
+
+샘플(`Samples~`)은 Reflex 설치를 전제로 한다. Reflex가 없으면 샘플의 DI 스크립트는 컴파일에서 빠진다.
 
 ## 마이그레이션 (0.9.x → 0.10.x)
 

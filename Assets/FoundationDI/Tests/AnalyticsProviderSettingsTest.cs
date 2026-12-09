@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using DarkNaku.FoundationDI;
 using NUnit.Framework;
 using UnityEngine;
-using Reflex.Core;
 
 // 어댑터 고유 설정을 코어가 "내용을 모른 채" 어댑터까지 실어 나르는 경로를 검증한다.
 // Adjust처럼 이름→토큰 매핑표가 필요한 SDK가 이 경로를 탄다(AnalyticsService README 2.3).
@@ -85,37 +84,5 @@ public class AnalyticsProviderSettingsTest
 
         Assert.AreSame(mine, seen);
         Assert.AreEqual("xyz789", seen.Token);
-    }
-
-    [Test]
-    public void 설정에_담긴_provider_설정_목록이_등록_경로를_타고_creator까지_간다()
-    {
-        var mine = Create<FakeAnalyticsProviderSettings>();
-        var settings = Create<AnalyticsServiceSettings>();
-
-        // _providerSettings는 [SerializeField] private이라 인스펙터가 채우는 자리다.
-        var serialized = new UnityEditor.SerializedObject(settings);
-        var list = serialized.FindProperty("_providerSettings");
-        list.arraySize = 1;
-        list.GetArrayElementAtIndex(0).objectReferenceValue = mine;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
-
-        FakeAnalyticsProviderSettings seen = null;
-
-        AnalyticsProviderRegistry.Register(AnalyticsProviderType.Debug, ctx =>
-        {
-            seen = ctx.GetSettings<FakeAnalyticsProviderSettings>();
-            return new FakeAnalyticsProvider("Debug");
-        });
-
-        var builder = new ContainerBuilder();
-        builder.RegisterAnalyticsService(settings);
-
-        using (var container = builder.Build())
-        {
-            container.Resolve<IAnalyticsService>();
-        }
-
-        Assert.AreSame(mine, seen, "설정 목록이 등록 경로에서 끊겼다");
     }
 }

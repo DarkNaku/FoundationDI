@@ -1,3 +1,4 @@
+#if FOUNDATIONDI_REFLEX
 using Reflex.Attributes;
 using UnityEngine;
 
@@ -14,3 +15,4 @@ namespace DarkNaku.FoundationDI.Samples
             _ui.Page<OverlayHostPage>();             // Page — OnBeforeShow에서 Above HUD 생성
         }
 }
+#endif

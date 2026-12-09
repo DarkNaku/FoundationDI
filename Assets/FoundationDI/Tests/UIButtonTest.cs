@@ -2,7 +2,6 @@ using DarkNaku.FoundationDI;
 using NSubstitute;
 using NUnit.Framework;
 using UnityEngine;
-using Reflex.Core;
 using UnityEngine.EventSystems;
 
 public class UIButtonTest
@@ -32,12 +31,10 @@ public class UIButtonTest
     [Test]
     public void 햅틱서비스가_등록되지_않아도_주입이_예외를_내지_않는다()
     {
-        var builder = new ContainerBuilder();
-        builder.RegisterValue(Substitute.For<ISoundService>(), new[] { typeof(ISoundService) });
-        using var container = builder.Build();
+        var resolver = new ServiceCollectionResolver().Add(Substitute.For<ISoundService>());
         var button = _go.AddComponent<UIButton>();
 
-        Assert.DoesNotThrow(() => button.Construct(new ReflexServiceResolver(container)));
+        Assert.DoesNotThrow(() => button.Construct(resolver));
     }
 
     [Test]
@@ -271,5 +268,21 @@ public class UIButtonTest
         button.TickRepeat(2f);
 
         Assert.AreEqual(0, _clicks);
+    }
+
+    // Reflex 주입 뒤 서비스가 덜 담긴 리졸버로 다시 주입해도 이미 받은 서비스를 잃지 않는다.
+    [Test]
+    public void 나중_리졸버에_없는_서비스는_이전에_받은_것을_유지한다()
+    {
+        var sound = Substitute.For<ISoundService>();
+        var sfx = SFX.FromTag("Click");
+        var button = _go.AddComponent<UIButton>();
+        button.ConfigureForTest(sfx, default, useHaptic: false, HapticImpact.Light);
+
+        button.Construct(new ServiceCollectionResolver().Add(sound));
+        button.Construct(new ServiceCollectionResolver());
+        button.onClick.Invoke();
+
+        sound.Received(1).CreateSound(sfx);
     }
 }
