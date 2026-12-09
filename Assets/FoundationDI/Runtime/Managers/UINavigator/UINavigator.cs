@@ -8,7 +8,7 @@ using Resolution = Reflex.Enums.Resolution;
 
 namespace DarkNaku.FoundationDI
 {
-    public sealed class UINavigator : IUINavigator, IUIElementHost, IDisposable
+    public sealed partial class UINavigator : IUINavigator, IUIElementHost, IDisposable
     {
         private readonly UINavigatorSettings _settings;
         private readonly UIInstanceFactory _factory;
@@ -530,15 +530,14 @@ namespace DarkNaku.FoundationDI
                                                            UINavigatorSettings settings)
         {
             builder.RegisterValue(settings);
-            builder.RegisterType(typeof(UIInstanceFactory), Lifetime.Singleton, Resolution.Lazy);
 
             // RegisterType을 쓸 수 없다 - Reflex의 TypeConstructionInfoCache는
             // type.GetConstructors()로 public 생성자만 보는데 UINavigator의 생성자는 internal이다.
             // public이 하나도 없으면 폴백 활성자(Expression.Default)가 null을 돌려주고,
             // 그 null이 AttributeInjector로 넘어가 NullReferenceException이 난다.
-            // 생성자를 열지 않고(패키지만 만들도록) 팩토리로 직접 호출한다.
+            // 생성자를 열지 않고 DI 없는 경로와 같은 UINavigator.Create를 부른다.
             return builder.RegisterFactory<IUINavigator>(
-                c => new UINavigator(settings, c.Resolve<UIInstanceFactory>(), c.Resolve<IResourceService>()),
+                c => UINavigator.Create(settings, c.Resolve<IResourceService>(), c.Resolve<IServiceResolver>()),
                 Lifetime.Singleton, Resolution.Lazy);
         }
     }

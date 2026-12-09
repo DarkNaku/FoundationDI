@@ -12,7 +12,7 @@ namespace DarkNaku.FoundationDI
     // 원스토어의 확정은 상품 종류로 갈린다. 소모성은 소비(Consume)하면 구매 조회에서 빠지고, 비소모성은
     // 승인(Acknowledge)하면 조회에 승인된 채 남는다 — 승인된 비소모성이 곧 소유 목록이고, 승인하지 않은
     // 구매와 소비하지 않은 소모성이 미확정 구매다. 별도의 복원 API가 없어 복원도 구매 조회다.
-    public sealed class OneStoreIAPService : IIAPService
+    public sealed partial class OneStoreIAPService : IIAPService
     {
         // IAP Catalog의 스토어별 ID 키. 비어 있으면 공용 ID를 쓴다.
         public const string StoreName = "OneStore";

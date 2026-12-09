@@ -30,4 +30,12 @@ public class UIInstanceFactoryTests
 
         Object.DestroyImmediate(go);
     }
+
+    [Test]
+    public void 리졸버_없이도_프레젠터를_만든다()
+    {
+        var factory = new UIInstanceFactory(null);
+
+        Assert.IsInstanceOf<P>(factory.CreatePresenter(typeof(P), Substitute.For<IUIElementHost>()));
+    }
 }

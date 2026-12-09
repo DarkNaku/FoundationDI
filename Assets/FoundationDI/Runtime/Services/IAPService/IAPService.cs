@@ -8,7 +8,7 @@ namespace DarkNaku.FoundationDI
     // Unity IAP를 직접 호출하는 IIAPService 구현.
     // Unity IAP만으로는 매번 직접 맞춰야 하는 규율(검증 → 지급 → 확정, 소유 동기화, 복원 완료 시점,
     // 이중 처리 방지)을 여기 한 곳에 둔다.
-    public sealed class IAPService : IIAPService
+    public sealed partial class IAPService : IIAPService
     {
         private readonly IStoreService _store;
         private readonly IProductService _productService;
